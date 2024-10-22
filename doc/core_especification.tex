@@ -1,0 +1,101 @@
+\documentclass[a4paper,12pt,numbered]{report}
+\usepackage{graphicx} % Required for inserting images
+\usepackage[T1]{fontenc}
+%\usepackage{times}
+\usepackage{pdfpages}
+\usepackage[spanish]{babel}
+\usepackage{multirow} % carga el paquete para manejar celdas con múltiples filas
+\usepackage{array}
+\usepackage{listings}
+\usepackage[a4paper]{geometry}
+\usepackage{titlesec}
+\usepackage{adjustbox}
+\usepackage[nottoc]{tocbibind}
+\usepackage{tocloft}
+\usepackage[backend=biber]{biblatex}
+\usepackage{csquotes}
+\addbibresource{bibliography.bib}
+\usepackage{helvet}
+%\renewcommand{\familydefault}{\sfdefault}
+\usepackage{fancyhdr}
+\usepackage[gen]{eurosym}
+\usepackage{ragged2e}
+\usepackage[toc,page]{appendix}
+\usepackage[toc]{glossaries}
+\usepackage[format=plain,
+            labelfont=it,
+            textfont=it]{caption}
+\usepackage{afterpage}
+\usepackage[colorinlistoftodos,prependcaption]{todonotes}
+\usepackage{pgfplots}
+\pgfplotsset{width=0.9\textwidth,height=8cm,compat=1.9}
+
+%\usepgfplotslibrary{external}
+%\tikzexternalize
+
+\setlength{\cftbeforetoctitleskip}{-3em}
+\setlength{\cftaftertoctitleskip}{1em}
+
+\titleformat{\chapter}[hang]
+    {\normalfont\huge\bfseries}{\thechapter.}{20pt}{\LARGE}
+\titlespacing*{\chapter}{0pt}{-40pt}{20pt}
+
+\definecolor{mGreen}{rgb}{0,0.6,0}
+\definecolor{mGray}{rgb}{0.5,0.5,0.5}
+\definecolor{mPurple}{rgb}{0.58,0,0.82}
+\definecolor{backgroundColour}{rgb}{0.95,0.95,0.92}
+
+\lstdefinestyle{CStyle}{
+    backgroundcolor=\color{backgroundColour},
+    commentstyle=\color{mGreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{mGray},
+    stringstyle=\color{mPurple},
+    basicstyle=\ttfamily\scriptsize,
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=5pt,
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=2,
+    language=C++
+}
+
+% ******************************** Front Matter ********************************
+\begin{document}
+
+    \newcommand\blankpage{%
+        \null
+        \thispagestyle{empty}%
+        \addtocounter{page}{-1}%
+        \newpage}
+
+    % Thesis title and author information, refernce file for biblatex
+    \begin{titlepage}
+        \enlargethispage{+4\baselineskip}
+        \adjustbox{margin=-3.5cm}{\centering}{\includegraphics[width=0.95\textwidth]{figuras/logo.png}}
+        \vfill
+        \LARGE
+        \centering
+        \adjustbox{margin=-3.5cm}{\textbf{Core Specification}}\\
+        \adjustbox{margin=-3.5cm}{\textbf{Final Project}}\\
+        \vfill
+        \normalsize
+        \MakeUppercase{\textsc{\textit{\textbf{VÍCTOR MENA}}}}
+        \MakeUppercase{\textsc{\textit{\textbf{ALBERT AZCARATE}}}}
+        \vfill
+        \adjustbox{margin=-3.5cm}{\textbf{Master's Degree:} Innovation and Research of Informatics}\\
+        \vspace{12pt}
+        \textbf{Process architecture (PA)}\\
+        \vspace{12pt}
+        \textbf{Facultat d'Informàtica de Barcelona (FIB)}\\
+        \vspace{12pt}
+        \adjustbox{margin=-2.6cm}{\textbf{Universitat Politècnica de Catalunya (UPC) - BarcelonaTech}}
+        \thispagestyle{empty}
+    \end{titlepage}
+
+\end{document}
