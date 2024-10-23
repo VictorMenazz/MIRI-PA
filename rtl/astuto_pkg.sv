@@ -3,8 +3,10 @@
 *   Description:    Core package
 *-----------------------------------------------------------------------------*/
 
-package core_pkg;
+package astuto_pkg;
 
-    localparam INITIAL_PC = 32'h08000000;
+    localparam RV32 = 32;
+    localparam INITIAL_PC = 32'h01000;
+    localparam EXCEPTION_PC = 32'h01000;
 
 endpackage

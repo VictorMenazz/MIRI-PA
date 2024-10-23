@@ -1,0 +1,47 @@
+# Verilator-specific generated files
+obj_dir/
+verilated.mk
+verilated.o
+verilated.h
+verilated_dpi.cpp
+.vlt/
+
+# C++/C object files
+*.o
+*.so
+*.a
+*.d
+*.out
+*.log
+
+# Build directories
+build/
+output/
+
+# OS-specific files
+.DS_Store
+Thumbs.db
+
+# Backup files
+*.bak
+*.swp
+*.tmp
+
+# IDE-specific files (optional, depending on your development environment)
+.vscode/
+.idea/
+*.iml
+
+# Generated binary files
+a.out
+*.exe
+*.bin
+
+# Coverage, debug, and profiling
+coverage/
+*.gcda
+*.gcno
+*.gcov
+
+# Vim Sessions
+*.vim
