@@ -1,6 +1,6 @@
 /*------------------------------------------------------------------------------
-*   Title:          Core
-*   Description:    Core module
+*   Title:          Astuto Core
+*   Description:    Astuto Core module
 *-----------------------------------------------------------------------------*/
 
 module astuto
@@ -12,7 +12,8 @@ module astuto
         output var [RV32-1:0] fetch_pc_o
     );
 
-    npc next_pc (
+    fetch #() fetch_stage
+    (
       .clk_i,
       .rst_ni,
       .npc_o(fetch_pc_o)
