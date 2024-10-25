@@ -4,8 +4,10 @@ fetch.sv
 decoder.sv
 regfile.sv
 astuto.sv
-memory.sv
+soc.sv
+execute.sv
+main_memory.sv
 writeback.sv
 
 ../verif/tb_top.sv
-../verif/verif.cpp
+//../verif/verif.cpp

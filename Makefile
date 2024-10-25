@@ -1,0 +1,13 @@
+all:
+
+compile: rtl/filelist.f verif/tb_top.sv
+	verilator -F rtl/filelist.f --top tb_top --binary --trace-fst
+
+run:
+	./obj_dir/Vtb_top
+
+waves: waves.fst
+	gtkwave waves.fst &
+
+clean:
+	rm -rf *.fst obj_dir

@@ -5,6 +5,7 @@ verilated.o
 verilated.h
 verilated_dpi.cpp
 .vlt/
+*.fst
 
 # C++/C object files
 *.o

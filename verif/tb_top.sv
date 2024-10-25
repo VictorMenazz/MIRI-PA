@@ -2,44 +2,30 @@ module tb_top;
 	import astuto_pkg::*;
 
 	// Parameters
-	logic clk;
-	logic rst;
-	logic [RV32-1:0] fetch_pc;
+	logic clk = 0;
+	logic rst_n = 0;
 
 	// Instantiate the DUT (Device Under Test)
-	astuto dut (
+	soc dut (
 	    .clk_i      (clk),
-	    .rst_ni     (rst),
-	    .fetch_pc_o (fetch_pc)
+	    .rst_ni     (rst_n)
 	);
 
 	// Test sequence
 	initial begin
-	    // Initialize clock and reset
-	    clk = 0;
-	    rst = 1;
-	    forever begin
-	      #10ns clk = ~clk;
-	    end
+		$dumpfile("waves.fst");
+		$dumpvars(0, tb_top);
 
 	    // Apply reset for 20ns
-	    #20 rst = 0;
+	    #200ps
+		rst_n = 1;
 
 	    // Run simulation for 200ns
-	    #200 $finish;
+	    #2000ps
+		$finish();
 	end
 
-
-    main_memory #() main_memory
-	(
-	    .clk_i      (clk),
-	    .rst_ni     (rst),
-	    .addr_i     (fetch_pc),
-        .wdata_i    (),
-        .we_i       (),
-        .rdata_o    ()
-	);
-
+	always #100ps clk = ~clk;
 
 endmodule
 
