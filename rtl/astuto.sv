@@ -14,9 +14,9 @@ module astuto
 
     fetch #() fetch_stage
     (
-      .clk_i,
-      .rst_ni,
-      .npc_o(fetch_pc_o)
+      .clk_i  (clk_i     ),
+      .rst_ni (rst_ni    ),
+      .npc_o  (fetch_pc_o)
     );
 
 endmodule

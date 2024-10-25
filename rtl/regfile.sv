@@ -19,7 +19,7 @@ module regfile
 
         input wire logic                  rd_rs2_valid_i,
         input wire logic [NUM_REGS_W-1:0] rd_rs2_i,
-        output var logic [REG_W-1:0]      rd_rs2_data_o,
+        output var logic [REG_W-1:0]      rd_rs2_data_o
     );
 
     logic [NUM_REGS-1:0][REG_W-1:0] registers_d, registers_q;
