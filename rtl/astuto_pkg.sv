@@ -35,11 +35,12 @@ package astuto_pkg;
     parameter int unsigned NUM_WAYS = 1;
     parameter int unsigned CACHE_LINES = 4;
     parameter int unsigned CACHE_LINE_W = 128;
+    parameter int unsigned CACHE_LINE_BYTES = CACHE_LINE_W/8;
     parameter int unsigned OFFSET_W = 0; //todo
     parameter int unsigned WAYS_W = $clog2(NUM_WAYS);
     parameter int unsigned TAG_W = 1; //todo
 
-    typedef struct packed  {
+    typedef struct packed {
         logic                    valid;
         logic                    dirty;
         logic [TAG_W-1:0]        tag;
