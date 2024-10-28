@@ -98,8 +98,8 @@ package astuto_pkg;
     } fu_t;
 
     typedef struct packed {
-         logic [63:0] cause; // cause of exception
-         logic [63:0] tval;  // additional information of causing exception (e.g.: instruction causing it),
+         logic [RV32-1:0] cause; // cause of exception
+         logic [RV32-1:0] tval;  // additional information of causing exception (e.g.: instruction causing it),
                              // address of LD/ST fault
          logic        valid;
     } exception_t;
@@ -113,6 +113,7 @@ package astuto_pkg;
         logic [4:0]                 rs2;
         logic [4:0]                 rd;
         logic [31:0]                imm;
+        logic                       valid;
         exception_t                 ex;
     } instr_t;
 

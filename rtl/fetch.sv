@@ -9,6 +9,7 @@ module fetch
     #() (
         input wire clk_i,
         input wire rst_ni,
+        input wire logic [RV32-1:0] fetch_instruction_i,
 
 	    output var [RV32-1:0] npc_o
     );
@@ -28,4 +29,5 @@ module fetch
     end
 
     assign npc_o = pc_q;
+
 endmodule

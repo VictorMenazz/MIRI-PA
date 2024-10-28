@@ -85,5 +85,40 @@ package riscv;
     } instruction_t;
 
 
+    localparam logic [31:0] INSTR_ADDR_MISALIGNED = 0;
+    localparam logic [31:0] INSTR_ACCESS_FAULT    = 1;
+    localparam logic [31:0] ILLEGAL_INSTR         = 2;
+    localparam logic [31:0] BREAKPOINT            = 3;
+    localparam logic [31:0] LD_ADDR_MISALIGNED    = 4;
+    localparam logic [31:0] LD_ACCESS_FAULT       = 5;
+    localparam logic [31:0] ST_ADDR_MISALIGNED    = 6;
+    localparam logic [31:0] ST_ACCESS_FAULT       = 7;
+    localparam logic [31:0] ENV_CALL_UMODE        = 8;  // environment call from user mode
+    localparam logic [31:0] ENV_CALL_SMODE        = 9;  // environment call from supervisor mode
+    localparam logic [31:0] ENV_CALL_MMODE        = 11; // environment call from machine mode
+    localparam logic [31:0] INSTR_PAGE_FAULT      = 12; // Instruction page fault
+    localparam logic [31:0] LOAD_PAGE_FAULT       = 13; // Load page fault
+    localparam logic [31:0] STORE_PAGE_FAULT      = 15; // Store page fault
+
+    localparam int unsigned IRQ_S_SOFT  = 1;
+    localparam int unsigned IRQ_M_SOFT  = 3;
+    localparam int unsigned IRQ_S_TIMER = 5;
+    localparam int unsigned IRQ_M_TIMER = 7;
+    localparam int unsigned IRQ_S_EXT   = 9;
+    localparam int unsigned IRQ_M_EXT   = 11;
+
+    localparam logic [31:0] MIP_SSIP = (1 << IRQ_S_SOFT);
+    localparam logic [31:0] MIP_MSIP = (1 << IRQ_M_SOFT);
+    localparam logic [31:0] MIP_STIP = (1 << IRQ_S_TIMER);
+    localparam logic [31:0] MIP_MTIP = (1 << IRQ_M_TIMER);
+    localparam logic [31:0] MIP_SEIP = (1 << IRQ_S_EXT);
+    localparam logic [31:0] MIP_MEIP = (1 << IRQ_M_EXT);
+
+    localparam logic [31:0] S_SW_INTERRUPT    = (1 << 31) | IRQ_S_SOFT;
+    localparam logic [31:0] M_SW_INTERRUPT    = (1 << 31) | IRQ_M_SOFT;
+    localparam logic [31:0] S_TIMER_INTERRUPT = (1 << 31) | IRQ_S_TIMER;
+    localparam logic [31:0] M_TIMER_INTERRUPT = (1 << 31) | IRQ_M_TIMER;
+    localparam logic [31:0] S_EXT_INTERRUPT   = (1 << 31) | IRQ_S_EXT;
+    localparam logic [31:0] M_EXT_INTERRUPT   = (1 << 31) | IRQ_M_EXT;
 
 endpackage

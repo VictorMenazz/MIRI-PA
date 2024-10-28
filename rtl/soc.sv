@@ -11,11 +11,13 @@ module soc
     );
 
     logic [PC_W-1:0] fetch_pc;
+    logic [RV32-1:0] fetch_instruction;
 
     astuto #() astuto_core
     (
 	    .clk_i      (clk_i),
 	    .rst_ni     (rst_ni),
+        .fetch_instruction_i(fetch_instruction),
 	    .fetch_pc_o (fetch_pc)
 	);
 
@@ -26,7 +28,7 @@ module soc
 	    .addr_i     (fetch_pc),
         .wdata_i    (),
         .we_i       (),
-        .rdata_o    ()
+        .rdata_o    (fetch_instruction)
 	);
 
 endmodule
