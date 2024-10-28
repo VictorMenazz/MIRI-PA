@@ -1,4 +1,5 @@
 astuto_pkg.sv
+riscv_pkg.sv
 
 fetch.sv
 decoder.sv
