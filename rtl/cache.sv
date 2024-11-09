@@ -6,31 +6,130 @@
 module cache
     import astuto_pkg::*;
     #(
-        parameter CACHE_LINE = CACHE_LINE_W; //bits
-        parameter SETS       = 4;
-        parameter WAYS       = 1;
+        parameter CACHE_LINE = CACHE_LINE_W, //bits
+        parameter SETS       = 4,
+        parameter WAYS       = 1
     ) (
         input wire                              clk_i,
         input wire                              rst_ni,
 
         input wire logic                        rd_valid_i,
         input wire logic [PADDR_W-1:0]          rd_mem_addr_i,
-        output var logic [RV32-1:0]             rd_data_o,
-
-        output var logic                        hit_o,
+        output var logic [PADDR_W-1:0]          rd_addr_o, //for eviction
+        output var logic [CACHE_LINE-1:0]       rd_data_o,
 
         input wire logic                        wr_valid_i,
         input wire logic [CACHE_LINE_BYTES-1:0] wr_enable_i,
         input wire logic [PADDR_W-1:0]          wr_mem_addr_i,
-        input wire logic [RV32-1:0]             wr_data_i,
+        input wire logic [CACHE_LINE-1:0]       wr_data_i,
 
-        output var logic                        fill_req_valid_o,
-        output var logic [PADDR_W-1:0]          fill_req_addr_o,
-        input wire logic [CACHE_LINE-1:0]       fill_res_data_i,
-
-        output var logic                        evc_req_valid_o,
-        output var logic [PADDR_W-1:0]          evc_req_addr_o,
-        output var logic [CACHE_LINE-1:0]       evc_req_data_o
+        output var logic                        hit_o
     );
+
+    // Local parameters for address decoding
+    localparam SET_INDEX_W = $clog2(SETS);                   // Bits for set index
+    localparam OFFSET_W    = $clog2(CACHE_LINE_BYTES);       // Bits for offset within a cache line
+    localparam TAG_W       = PADDR_W - INDEX_W - OFFSET_W;   // Bits for tag
+
+    cache_line_t [WAYS-1:0][SETS-1:0] cache_mem_r, cache_mem_n;
+
+    // Internal variables
+    logic [TAG_W-1:0]        tag;
+    logic [SET_INDEX_W-1:0]  set_idx;
+    logic [OFFSET_W-1:0]     offset;
+    logic [$clog2(WAYS)-1:0] selected_way; // Way selected by PLRU
+    logic [WAYS-1:0]         access; // One-hot access signal for PLRU update
+
+    logic rd_hit;
+    logic wr_hit;
+
+    // Split the input address into tag, index, and offset
+    assign tag     = rd_mem_addr_i[PADDR_W-1 -: TAG_W];
+    assign set_idx = rd_mem_addr_i[OFFSET_W +: SET_INDEX_W];
+    assign offset  = rd_mem_addr_i[OFFSET_W-1:0];
+
+    plru #(
+        .WAYS(WAYS)
+    ) plru_inst (
+        .clk_i     (clk_i       ),
+        .rst_ni    (rst_ni      ),
+        .access_i  (access      ), // one-hot encoded access signal for PLRU
+        .lru_way_o (selected_way)  // selected way based on PLRU
+    );
+
+    // Read Operation
+    always_comb begin: read_operation_logic
+        rd_data_o = '0;
+        rd_addr_o = '0;
+        rd_hit    = 1'b0;
+
+
+        if (rd_valid_i) begin
+            for (int way = 0; way < WAYS; ++way) begin
+                if (cache_mem[way][set_idx].valid & cache_mem[way][set_idx].tag == tag) begin
+                    rd_data_o = cache_mem[way][set_idx].data;
+                    rd_hit    = 1'b1;
+                    break;
+                end
+            end
+        end
+        //TODO: Eviction
+        else if(wr_valid_i) begin
+            for (int way = 0; way < WAYS; ++way) begin
+                if (cache_mem[way][set_idx].valid & cache_mem[way][set_idx].tag == tag) begin
+                    rd_data_o = cache_mem[way][set_idx].data;
+                    break;
+                end
+            end
+        end
+    end
+
+    // Write Operation
+    always_comb begin: write_operation_logic
+        wr_hit = 1'b0;
+        if (wr_valid_i) begin
+            // Write to the cache if valid
+            for (int way = 0; way < WAYS; ++way) begin
+                if (cache_mem_r[way][set_idx].valid | cache_mem_r[way][set_idx].tag == tag) begin
+                    cache_mem_n[way][set_idx].dirty <= 1'b1;
+                    // Write data based on wr_enable_i
+                    for (int i = 0; i < CACHE_LINE_BYTES; i++) begin
+                        if (wr_enable_i[i]) begin
+                            cache_mem_n[way][set_idx].data[(i * 8) +: 8] <= wr_data_i[(i * 8) +: 8];
+                        end
+                    end
+                    wr_hit = 1'b1;
+                    break;
+                end
+            end
+            // Eviction
+            if (~wr_hit) begin
+                 // Cache miss - replace line using selected way from PLRU
+                cache_mem_n[selected_way][set_idx].valid = 1'b1;
+                cache_mem_n[selected_way][set_idx].dirty = 1'b1;
+                cache_mem_n[selected_way][set_idx].tag   = tag;
+                cache_mem_n[selected_way][set_idx].data  = wr_data_i;
+                access[selected_way] = 1; // Update PLRU for selected way
+            end
+        end
+    end
+
+    assign hit_o = rd_hit | wr_hit;
+
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+        if (!rst_ni) begin
+            // Initialize cache lines to invalid on reset
+            for (int way = 0; way < WAYS; ++way) begin
+                for (int set = 0; set < SETS; ++set) begin
+                    cache_mem_r[way][set].valid <= '0;
+                    cache_mem_r[way][set].dirty <= '0;
+                    cache_mem_r[way][set].tag   <= '0;
+                    cache_mem_r[way][set].data  <= '0;
+                end
+            end
+        end else begin
+            cache_mem_r <= cache_mem_n;
+        end
+    end
 
 endmodule

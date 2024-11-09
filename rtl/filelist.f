@@ -9,6 +9,8 @@ soc.sv
 execute.sv
 main_memory.sv
 writeback.sv
+cache.sv
+plru.sv
 
 ../verif/tb_top.sv
 //../verif/verif.cpp
