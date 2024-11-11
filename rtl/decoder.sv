@@ -1,6 +1,6 @@
 /*------------------------------------------------------------------------------
-*   Title:          Decode Stage
-*   Description:    Decode the instruction to split the different parameters
+*   Title:          Decoder
+*   Description:    Decodes the instruction to split the different parameters
 *-----------------------------------------------------------------------------*/
 
 module decoder

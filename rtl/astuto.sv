@@ -26,9 +26,9 @@ module astuto
     (
       .clk_i         (clk_i     ),
       .rst_ni        (rst_ni    ),
-      .branch_target (result_ex_fetch),
-      .branch_val    (branch_val_ex_fetch),
-      .jal_val       (jal_val_ex_fetch),
+      .branch_target (),
+      .branch_val    (),
+      .jal_val       (),
       .ex_i          (ex_commit_fetch),
       .npc_o         (fetch_pc_o)
     );
@@ -50,8 +50,7 @@ module astuto
       .clk_i,
       .rst_ni,
       .dec_instr_i  (instr_dec_ex),
-      .branch_val_o (branch_val_ex_fetch),
-      .result_o     (result_ex_fetch)
+      .instr_o      (instr_ex_wb)
     );
 
 

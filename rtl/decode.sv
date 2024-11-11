@@ -1,3 +1,7 @@
+/*------------------------------------------------------------------------------
+*   Title:          Decode Stage
+*   Description:    Decode the instructiio and read the source registers
+*-----------------------------------------------------------------------------*/
 module decode
     import astuto_pkg::*;
     #() (
