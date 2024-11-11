@@ -13,6 +13,10 @@ module astuto
         output var [PC_W-1:0] fetch_pc_o
     );
 
+
+    instr_t instr_dec_ex;
+
+
     fetch #() fetch_stage
     (
       .clk_i  (clk_i     ),
@@ -27,7 +31,17 @@ module astuto
       .rst_ni,
       .fetch_instruction_i, //temporal until fetch is finished
       .fetch_pc_i(fetch_pc_o),
-      .dec_instr_o()
+      .dec_instr_o(instr_dec_ex)
     );
+
+    execute execute_stage (
+      .clk_i,
+      .rst_ni,
+      .dec_instr_i(instr_dec_ex),
+      .result_o()
+    );
+
+
+
 
 endmodule

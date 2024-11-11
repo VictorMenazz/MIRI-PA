@@ -109,6 +109,7 @@ module decoder
         end
     end
 
+
     always_ff @(posedge clk_i or negedge rst_ni) begin
         if (~rst_ni) begin
 	        dec_instr_o.pc        <= fetch_pc_i;

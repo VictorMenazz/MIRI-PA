@@ -26,28 +26,6 @@ package astuto_pkg;
     parameter int unsigned REG_W = RV32;
 
     /* DECODE */
-    typedef struct packed {
-        logic [PC_W-1:0] pc;
-        // OPCODE etc
-    } decoded_instr_t;
-
-    /* CACHE */
-    parameter int unsigned NUM_WAYS = 1;
-    parameter int unsigned CACHE_LINES = 4;
-    parameter int unsigned CACHE_LINE_W = 128;
-    parameter int unsigned CACHE_LINE_BYTES = CACHE_LINE_W/8;
-    parameter int unsigned OFFSET_W = $clog2(CACHE_LINE_BYTES);
-    parameter int unsigned INDEX_W = $clog2(CACHE_LINES);
-    parameter int unsigned WAYS_W = $clog2(NUM_WAYS);
-    parameter int unsigned TAG_W = PADDR_W - INDEX_W - OFFSET_W;
-
-    typedef struct packed {
-        logic                    valid;
-        logic                    dirty;
-        logic [TAG_W-1:0]        tag;
-        logic [CACHE_LINE_W-1:0] data;
-    } cache_line_t;
-
     // pillados de arianne, podemos definir solo los que usaremos o dejar estos
     typedef enum logic [6:0] { // basic ALU op
                                 ADD, SUB, ADDW, SUBW,
@@ -104,7 +82,6 @@ package astuto_pkg;
                              // address of LD/ST fault
          logic        valid;
     } exception_t;
-
     typedef struct packed {
         logic [31:0]                pc;
         logic [TRANS_ID_BITS-1:0]   trans_id;
@@ -117,5 +94,24 @@ package astuto_pkg;
         logic                       valid;
         exception_t                 ex;
     } instr_t;
+
+    /* CACHE */
+    parameter int unsigned NUM_WAYS = 1;
+    parameter int unsigned CACHE_LINES = 4;
+    parameter int unsigned CACHE_LINE_W = 128;
+    parameter int unsigned CACHE_LINE_BYTES = CACHE_LINE_W/8;
+    parameter int unsigned OFFSET_W = $clog2(CACHE_LINE_BYTES);
+    parameter int unsigned INDEX_W = $clog2(CACHE_LINES);
+    parameter int unsigned WAYS_W = $clog2(NUM_WAYS);
+    parameter int unsigned TAG_W = PADDR_W - INDEX_W - OFFSET_W;
+
+    typedef struct packed {
+        logic                    valid;
+        logic                    dirty;
+        logic [TAG_W-1:0]        tag;
+        logic [CACHE_LINE_W-1:0] data;
+    } cache_line_t;
+
+
 
 endpackage
