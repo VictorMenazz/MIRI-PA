@@ -10,6 +10,7 @@ astuto.sv
 soc.sv
 execute.sv
 main_memory.sv
+mem_latency.sv
 writeback.sv
 cache.sv
 plru.sv
