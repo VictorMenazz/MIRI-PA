@@ -1,0 +1,63 @@
+module decode
+    import astuto_pkg::*;
+    #() (
+        input wire                        clk_i,
+        input wire                        rst_ni,
+
+        input wire logic [PC_W-1:0]       fetch_instruction_i,
+        input wire logic [PC_W-1:0]       fetch_pc_i,
+
+
+        input wire logic                  wr_rd_valid_i,
+        input wire logic [NUM_REGS_W-1:0] wr_rd_i,
+        input wire logic [REG_W-1:0]      wr_rd_data_i,
+
+        output var instr_t                dec_instr_o
+    );
+
+    instr_t dec_instr;
+    logic [REG_W-1:0] rs1, rs2;
+
+    decoder decode_stage
+    (
+      .fetch_instruction_i  (fetch_instruction_i),
+      .fetch_pc_i           (fetch_pc_i),
+      .dec_instr_o          (dec_instr)
+    );
+
+
+    regfile #() regfile_i
+    (
+      .clk_i,
+      .rst_ni,
+
+      .wr_rd_valid_i    (wr_rd_valid_i),
+      .wr_rd_i          (wr_rd_i),
+      .wr_rd_data_i     (wr_rd_data_i),
+
+      .rd_rs1_valid_i   (dec_instr.rs1_val),
+      .rd_rs1_i         (dec_instr.rs1),
+      .rd_rs1_data_o    (rs1),
+
+      .rd_rs2_valid_i   (dec_instr.rs2_val),
+      .rd_rs2_i         (dec_instr.rs2),
+      .rd_rs2_data_o    (rs2)
+    );
+
+
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+        if (~rst_ni) begin
+	        dec_instr_o <= '{op: ADD,
+                             fu: NONE,
+                             ex: '{default: '0},
+                             default: 'b0
+                            };
+        end else begin
+	        dec_instr_o          <= dec_instr;
+            dec_instr_o.rs1_data <= rs1;
+            dec_instr_o.rs2_data <= rs2;
+        end
+    end
+
+
+endmodule

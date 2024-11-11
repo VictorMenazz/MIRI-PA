@@ -16,29 +16,42 @@ module astuto
 
     instr_t instr_dec_ex;
 
+    logic [RV32-1:0] result_ex_fetch;
+    logic            branch_val_ex_fetch;
+    logic            jal_val_ex_fetch;
+    exception_t      ex_commit_fetch;
+
 
     fetch #() fetch_stage
     (
-      .clk_i  (clk_i     ),
-      .rst_ni (rst_ni    ),
-      .fetch_instruction_i,
-      .npc_o  (fetch_pc_o)
+      .clk_i         (clk_i     ),
+      .rst_ni        (rst_ni    ),
+      .branch_target (result_ex_fetch),
+      .branch_val    (branch_val_ex_fetch),
+      .jal_val       (jal_val_ex_fetch),
+      .ex_i          (ex_commit_fetch),
+      .npc_o         (fetch_pc_o)
     );
 
-    decoder decode_stage
+    decode decode_stage
     (
       .clk_i,
       .rst_ni,
       .fetch_instruction_i, //temporal until fetch is finished
       .fetch_pc_i(fetch_pc_o),
+      .wr_rd_valid_i(),
+      .wr_rd_i(),
+      .wr_rd_data_i(),
+
       .dec_instr_o(instr_dec_ex)
     );
 
     execute execute_stage (
       .clk_i,
       .rst_ni,
-      .dec_instr_i(instr_dec_ex),
-      .result_o()
+      .dec_instr_i  (instr_dec_ex),
+      .branch_val_o (branch_val_ex_fetch),
+      .result_o     (result_ex_fetch)
     );
 
 
