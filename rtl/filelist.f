@@ -4,6 +4,8 @@ riscv_pkg.sv
 fetch.sv
 decoder.sv
 regfile.sv
+decode.sv
+alu.sv
 astuto.sv
 soc.sv
 execute.sv
