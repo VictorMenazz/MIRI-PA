@@ -14,13 +14,13 @@ module cache
         input wire                              rst_ni,
 
         input wire logic                        rd_valid_i,
-        input wire logic [PADDR_W-1:0]          rd_mem_addr_i,
-        output var logic [PADDR_W-1:0]          rd_addr_o, //for eviction
+        input wire logic [MEM_LINE_ADDR_W-1:0]  rd_mem_addr_i,
+        output var logic [MEM_LINE_ADDR_W-1:0]  rd_addr_o, //for eviction
         output var logic [CACHE_LINE-1:0]       rd_data_o,
 
         input wire logic                        wr_valid_i,
         input wire logic [CACHE_LINE_BYTES-1:0] wr_enable_i,
-        input wire logic [PADDR_W-1:0]          wr_mem_addr_i,
+        input wire logic [MEM_LINE_ADDR_W-1:0]  wr_mem_addr_i,
         input wire logic [CACHE_LINE-1:0]       wr_data_i,
 
         output var logic                        hit_o
@@ -34,11 +34,11 @@ module cache
     cache_line_t [WAYS-1:0][SETS-1:0] cache_mem_r, cache_mem_n;
 
     // Internal variables
-    logic [TAG_W-1:0]        tag;
-    logic [SET_INDEX_W-1:0]  set_idx;
-    logic [OFFSET_W-1:0]     offset;
-    logic [$clog2(WAYS)-1:0] selected_way; // Way selected by PLRU
-    logic [WAYS-1:0]         access; // One-hot access signal for PLRU update
+    logic [TAG_W-1:0]                  tag;
+    logic [SET_INDEX_W-1:0]            set_idx;
+    logic [OFFSET_W-1:0]               offset;
+    logic [SETS-1:0][$clog2(WAYS)-1:0] set_evict_way; // Way selected by PLRU
+    logic [WAYS-1:0]                   access_way; // One-hot access signal for PLRU update
 
     logic rd_hit;
     logic wr_hit;
@@ -48,14 +48,20 @@ module cache
     assign set_idx = rd_mem_addr_i[OFFSET_W +: SET_INDEX_W];
     assign offset  = rd_mem_addr_i[OFFSET_W-1:0];
 
-    plru #(
-        .WAYS(WAYS)
-    ) plru_inst (
-        .clk_i     (clk_i       ),
-        .rst_ni    (rst_ni      ),
-        .access_i  (access      ), // one-hot encoded access signal for PLRU
-        .lru_way_o (selected_way)  // selected way based on PLRU
-    );
+    // Generate block to instantiate PLRU modules for each set
+    genvar i;
+    generate
+        for (i = 0; i < SETS; i++) begin : g_plru_instances
+            plru #(
+                .WAYS(WAYS)
+            ) plru_inst (
+                .clk_i    ( clk_i                            ),
+                .rst_ni   ( rst_ni                           ),
+                .access_i ( (set_idx == i) ? access_way : '0 ),  // Only update the accessed set
+                .lru_way_o( set_evict_way[i]                 )
+            );
+        end
+    endgenerate
 
     // Read Operation
     always_comb begin: read_operation_logic
@@ -91,11 +97,11 @@ module cache
             // Write to the cache if valid
             for (int way = 0; way < WAYS; ++way) begin
                 if (cache_mem_r[way][set_idx].valid | cache_mem_r[way][set_idx].tag == tag) begin
-                    cache_mem_n[way][set_idx].dirty <= 1'b1;
+                    cache_mem_n[way][set_idx].dirty = 1'b1;
                     // Write data based on wr_enable_i
                     for (int i = 0; i < CACHE_LINE_BYTES; i++) begin
                         if (wr_enable_i[i]) begin
-                            cache_mem_n[way][set_idx].data[(i * 8) +: 8] <= wr_data_i[(i * 8) +: 8];
+                            cache_mem_n[way][set_idx].data[(i * 8) +: 8] = wr_data_i[(i * 8) +: 8];
                         end
                     end
                     wr_hit = 1'b1;
@@ -109,7 +115,7 @@ module cache
                 cache_mem_n[selected_way][set_idx].dirty = 1'b1;
                 cache_mem_n[selected_way][set_idx].tag   = tag;
                 cache_mem_n[selected_way][set_idx].data  = wr_data_i;
-                access[selected_way] = 1; // Update PLRU for selected way
+                access_way[selected_way] = 1; // Update PLRU for selected way
             end
         end
     end
