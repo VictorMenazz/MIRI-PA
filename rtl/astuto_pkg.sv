@@ -96,6 +96,7 @@ package astuto_pkg;
         logic [4:0]                 rd;
         logic [REG_W-1:0]           rd_data;
         logic                       rd_val;
+        logic                       branch_val;
         logic [31:0]                imm;
         logic                       valid;
         exception_t                 ex;

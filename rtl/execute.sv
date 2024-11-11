@@ -8,11 +8,9 @@ module execute
     #() (
         input wire logic            clk_i,
         input wire logic            rst_ni,
-
         input var instr_t           dec_instr_i,
 
-        output var logic            branch_val_o,
-        output var logic [RV32-1:0] result_o
+        output var instr_t          instr_o
     );
 
     logic [RV32-1:0] result;
@@ -27,11 +25,15 @@ module execute
 
     always_ff @(posedge clk_i or negedge rst_ni) begin
         if (~rst_ni) begin
-            result_o     <= '0;
-            branch_val_o <= '0;
+	        instr_o = '{op: ADD,
+                        fu: NONE,
+                        ex: '{default: '0},
+                        default: 'b0
+                       };
         end else begin
-            result_o     <= result;
-            branch_val_o <= branch;
+            instr_o <= dec_instr_i;
+            instr_o.branch_val = branch;
+            instr_o.rd_data    = result;
         end
     end
 endmodule
