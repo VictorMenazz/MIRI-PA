@@ -14,7 +14,7 @@ module fetch
         input wire logic            jal_val,
         input wire exception_t      ex_i,
 
-	    output var [RV32-1:0] npc_o
+        output var [RV32-1:0] npc_o
     );
 
     logic [RV32-1:0] pc_q, pc_d;
