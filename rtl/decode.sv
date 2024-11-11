@@ -8,9 +8,9 @@ module decode
         input wire                        clk_i,
         input wire                        rst_ni,
 
-        input wire logic [PC_W-1:0]       fetch_instruction_i,
+        input wire logic [RV32-1:0]       fetch_instruction_i,
         input wire logic [PC_W-1:0]       fetch_pc_i,
-
+        input wire logic                  fetch_pc_valid_i,
 
         input wire logic                  wr_rd_valid_i,
         input wire logic [NUM_REGS_W-1:0] wr_rd_i,
@@ -52,7 +52,7 @@ module decode
     always_ff @(posedge clk_i or negedge rst_ni) begin
         if (~rst_ni) begin
 	        dec_instr_o <= '{op: ADD,
-                             fu: NONE,
+                             fu: NOP,
                              ex: '{default: '0},
                              default: 'b0
                             };

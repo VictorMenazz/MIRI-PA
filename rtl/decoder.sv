@@ -22,7 +22,7 @@ module decoder
     always_comb begin
 	    dec_instr = '{pc: fetch_pc_i,
                       op: ADD,
-                      fu: NONE,
+                      fu: NOP,
                       ex: '{default: '0},
                       default: 'b0
                      };

@@ -14,26 +14,29 @@ module execute
     );
 
     logic [RV32-1:0] result;
+    logic [PC_W-1:0] branch_target;
     logic branch;
 
     alu alu_i (
-      .instruction_i(dec_instr_i),
-      .branch_val_o(branch),
-      .result_o(result)
+      .instruction_i    (dec_instr_i),
+      .branch_val_o     (branch),
+      .branch_target_o  (branch_target),
+      .result_o         (result)
     );
 
 
     always_ff @(posedge clk_i or negedge rst_ni) begin
         if (~rst_ni) begin
-	        instr_o = '{op: ADD,
-                        fu: NONE,
+	        instr_o <= '{op: ADD,
+                        fu: NOP,
                         ex: '{default: '0},
                         default: 'b0
                        };
         end else begin
             instr_o <= dec_instr_i;
-            instr_o.branch_val = branch;
-            instr_o.rd_data    = result;
+            instr_o.branch_val    <= branch;
+            instr_o.branch_target <= branch_target;
+            instr_o.rd_data       <= result;
         end
     end
 endmodule

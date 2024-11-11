@@ -8,13 +8,18 @@ module astuto
     #() (
         input wire clk_i,
         input wire rst_ni,
-        input wire logic [RV32-1:0] fetch_instruction_i,
+        output var logic                       req_valid_o,  // Valid request
+        output var logic [MEM_LINE_ADDR_W-1:0] req_addr_o,   // Address
+        output var logic                       req_wr_o,     // Request is a write
+        output var logic [MEM_LINE_W-1:0]      req_wr_data_o,// Data to write
 
-        output var [PC_W-1:0] fetch_pc_o
+        input wire logic                       res_valid_i,  // Valid response
+        input wire logic [MEM_LINE_ADDR_W-1:0] res_addr_i,   // Addres of the response
+        input wire logic [MEM_LINE_W-1:0]      res_data_i    // Data in from memory
     );
 
 
-    instr_t instr_dec_ex;
+    instr_t instr_dec_ex, instr_ex_wb;
 
     logic [RV32-1:0] result_ex_fetch;
     logic            branch_val_ex_fetch;
@@ -30,18 +35,20 @@ module astuto
       .branch_val    (),
       .jal_val       (),
       .ex_i          (ex_commit_fetch),
-      .npc_o         (fetch_pc_o)
+      .npc_o         (req_addr_o),
+      .npc_val_o     (req_valid_o)
     );
 
     decode decode_stage
     (
-      .clk_i,
-      .rst_ni,
-      .fetch_instruction_i, //temporal until fetch is finished
-      .fetch_pc_i(fetch_pc_o),
-      .wr_rd_valid_i(),
-      .wr_rd_i(),
-      .wr_rd_data_i(),
+      .clk_i                (clk_i),
+      .rst_ni               (rst_ni),
+      .fetch_instruction_i  (res_data_i),
+      .fetch_pc_i           (res_addr_i),
+      .fetch_pc_valid_i     (res_valid_i),
+      .wr_rd_valid_i        (),
+      .wr_rd_i              (),
+      .wr_rd_data_i         (),
 
       .dec_instr_o(instr_dec_ex)
     );

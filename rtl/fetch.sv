@@ -14,7 +14,8 @@ module fetch
         input wire logic            jal_val,
         input wire exception_t      ex_i,
 
-        output var [RV32-1:0] npc_o
+        output var logic            npc_val_o, // Valid request
+        output var logic [PC_W-1:0] npc_o      // Address
     );
 
     logic [RV32-1:0] pc_q, pc_d;
@@ -38,6 +39,7 @@ module fetch
         end
     end
 
-    assign npc_o = pc_q;
+    assign npc_val_o = 1'b1;
+    assign npc_o     = pc_q;
 
 endmodule

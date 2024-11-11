@@ -31,7 +31,7 @@ module soc
 
         .res_valid_i   (res_valid  ),
         .res_addr_i    (res_addr   ),
-        .res_data_i    (res_data   ),
+        .res_data_i    (res_data   )
     );
 
     main_memory #() main_memory
@@ -46,7 +46,7 @@ module soc
 
         .res_valid_o   (res_valid  ),
         .res_addr_o    (res_addr   ),
-        .res_data_o    (res_data   ),
+        .res_data_o    (res_data   )
     );
 
 endmodule

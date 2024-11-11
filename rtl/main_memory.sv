@@ -22,20 +22,23 @@ module main_memory
     // Define a 32-bit addressable array of 4096 memory positions
     // Each address is 32 bits wide
     logic [31:0] data [0:4095];
+    localparam BYTE = 4;
 
     // Read operation
     always_ff @(posedge clk_i or negedge rst_ni) begin
         if (!rst_ni) begin
-            memory_array <= '{default: '0};
-        end else if (we_i) begin
+            data <= '{default: '0};
+        end else if (req_wr_i) begin
             // Write data to the specified address
-            memory_array[addr_i] <= wdata_i;
+            data[req_addr_i[MEM_LINE_ADDR_W-1:2]+:4] <= req_wr_data_i;
         end
     end
 
     // Output data from the specified address
     always_ff @(posedge clk_i) begin
-        rdata_o <= memory_array[addr_i];
+        res_data_o  <= data[req_addr_i];
+        res_addr_o  <= req_addr_i;
+        res_valid_o <= req_valid_i;
     end
 
 endmodule
