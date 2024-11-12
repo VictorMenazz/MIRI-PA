@@ -17,9 +17,11 @@ package astuto_pkg;
     /* Main Memory */
     parameter int unsigned BYTE = 8;
     parameter int unsigned MEM_SIZE = 4096 * 4; // 16 KBYTES
+    parameter int unsigned MEM_LINE_W = 128; //bits
+    parameter int unsigned MEM_SIZE_LINES = MEM_SIZE / (MEM_LINE_W/BYTE);
+    parameter int unsigned MEM_SIZE_LINES_W = $clog2(MEM_SIZE_LINES);
     parameter int unsigned MEM_OUT_LAT = 5;
     parameter int unsigned MEM_IN_LAT = 5;
-    parameter int unsigned MEM_LINE_W = 128; //bits
     parameter int unsigned MEM_LINE_BYTES = MEM_LINE_W/8; //bytes
     parameter int unsigned OFFSET_W = $clog2(MEM_LINE_BYTES);
     parameter int unsigned MEM_LINE_ADDR_W = PADDR_W - OFFSET_W;

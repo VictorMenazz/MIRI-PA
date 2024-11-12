@@ -1,9 +1,9 @@
-.global arithmetic_operations
+.global main
 .data
 
 .text
 
-arithmetic_operations:
+main:
 
         li   t0, 83
         add  t0, t0, t0

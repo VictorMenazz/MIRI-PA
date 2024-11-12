@@ -19,7 +19,7 @@ module soc
     logic [MEM_LINE_ADDR_W-1:0] res_addr;
     logic [MEM_LINE_W-1:0]      res_data;
 
-    astuto #() astuto_core
+    astuto #() i_astuto_core
     (
         .clk_i         (clk_i      ),
         .rst_ni        (rst_ni     ),
@@ -34,7 +34,7 @@ module soc
         .res_data_i    (res_data   )
     );
 
-    main_memory #() main_memory
+    main_memory #() i_main_memory
     (
         .clk_i         (clk_i      ),
         .rst_ni        (rst_ni     ),

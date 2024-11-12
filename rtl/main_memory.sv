@@ -21,7 +21,7 @@ module main_memory
 );
     // Define a 32-bit addressable array of 4096 memory positions
     // Each address is 32 bits wide
-    logic [MEM_SIZE-1:0][BYTE-1:0] data;
+    logic [MEM_LINE_W-1:0] data [MEM_SIZE_LINES];
 
     //Internal logic
     logic                       req_valid;
@@ -64,23 +64,18 @@ module main_memory
         res_addr  = '0;
         res_data  = '0;
 
-        if(req_valid) begin
+        if(req_valid & ~req_wr) begin
             res_valid = req_valid;
             res_addr  = req_addr;
-            res_data  = data[req_addr+:MEM_LINE_BYTES];
+            res_data  = data[MEM_SIZE_LINES_W'(req_addr)];
         end
     end
 
     // Read operation
     always_ff @(posedge clk_i or negedge rst_ni) begin
-        if (~rst_ni) begin
-            for(int i = 0; i < MEM_SIZE; i++) begin
-                data[i] <= '0;
-            end
-        end
-        else if (req_wr) begin
+        if (req_valid & req_wr) begin
             // Write data to the specified address
-            data[req_addr[MEM_LINE_ADDR_W-1:2]+:MEM_LINE_BYTES] <= req_wr_data;
+            data[MEM_SIZE_LINES_W'(req_addr)] <= req_wr_data;
         end
     end
 

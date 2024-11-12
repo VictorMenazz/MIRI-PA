@@ -51,15 +51,20 @@ module cache
     // Generate block to instantiate PLRU modules for each set
     genvar i;
     generate
-        for (i = 0; i < SETS; i++) begin : g_plru_instances
-            plru #(
-                .WAYS(WAYS)
-            ) i_plru (
-                .clk_i    ( clk_i                            ),
-                .rst_ni   ( rst_ni                           ),
-                .access_i ( (set_idx == i) ? access_way : '0 ),  // Only update the accessed set
-                .lru_way_o( set_evict_way[i]                 )
-            );
+        if (WAYS > 1) begin
+            for (i = 0; i < SETS; i++) begin : g_plru_instances
+                plru #(
+                    .WAYS(WAYS)
+                ) i_plru (
+                    .clk_i    ( clk_i                            ),
+                    .rst_ni   ( rst_ni                           ),
+                    .access_i ( (set_idx == i) ? access_way : '0 ),  // Only update the accessed set
+                    .lru_way_o( set_evict_way[i]                 )
+                );
+            end
+        end
+        else begin
+            set_evict_way = '0;
         end
     endgenerate
 

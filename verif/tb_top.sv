@@ -16,7 +16,7 @@ module tb_top;
 		$dumpfile("waves.fst");
 		$dumpvars(0, tb_top);
 		$display("Loading memory...");
-		$readmemh("tests/compile/test.hex", dut.main_memory.data, 256);
+		$readmemh("tests/compile/test.hex", dut.i_main_memory.data, 256);
 
 	    // Apply reset for 20ns
 	    #200ps
