@@ -8,7 +8,7 @@ package astuto_pkg;
     parameter int unsigned RV32 = 32;
     parameter int unsigned INITIAL_PC = 32'h01000;
     parameter int unsigned EXCEPTION_PC = 32'h02000;
-    parameter int unsigned PC_W = RV32;
+    parameter int unsigned PC_W = 16;
     parameter int unsigned VADDR_W = 32;
     parameter int unsigned PADDR_W = 20;
     parameter int unsigned GL_ENTRIES = 8;
@@ -118,7 +118,7 @@ package astuto_pkg;
     } exception_t;
 
     typedef struct packed {
-        logic [31:0]                pc;
+        logic [MEM_LINE_ADDR_W-1:0] pc;
         logic [TRANS_ID_BITS-1:0]   trans_id;
         fu_t                        fu;
         op_t                        op;

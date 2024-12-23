@@ -6,7 +6,7 @@
 module decoder
     import astuto_pkg::*;
     #() (
-        input wire logic [PC_W-1:0] fetch_instruction_i,
+        input wire logic [RV32-1:0] fetch_instruction_i,
         input wire logic [PC_W-1:0] fetch_pc_i,
 
         output var instr_t          dec_instr_o

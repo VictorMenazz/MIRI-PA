@@ -1,7 +1,7 @@
 all:
 
 compile: rtl/filelist.f verif/tb_top.sv
-	verilator -F rtl/filelist.f --top tb_top --binary --trace-fst --trace-structs
+	verilator -F rtl/filelist.f --top tb_top --binary --trace-fst --trace-structs -Wno-WIDTHTRUNC -Wno-WIDTHEXPAND
 
 run:
 	./obj_dir/Vtb_top

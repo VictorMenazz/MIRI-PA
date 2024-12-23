@@ -56,15 +56,15 @@ module cache
                 plru #(
                     .WAYS(WAYS)
                 ) i_plru (
-                    .clk_i    ( clk_i                            ),
-                    .rst_ni   ( rst_ni                           ),
-                    .access_i ( (set_idx == i) ? access_way : '0 ),  // Only update the accessed set
-                    .lru_way_o( set_evict_way[i]                 )
+                    .clk_i        ( clk_i                            ),
+                    .rst_ni       ( rst_ni                           ),
+                    .access_way_i ( (set_idx == i) ? access_way : '0 ),  // Only update the accessed set
+                    .lru_way_o    ( set_evict_way[i]                 )
                 );
             end
         end
         else begin
-            set_evict_way = '0;
+            assign set_evict_way = '0;
         end
     endgenerate
 

@@ -15,10 +15,10 @@ module fetch
         input wire exception_t      ex_i,
 
         output var logic            npc_val_o, // Valid request
-        output var logic [PC_W-1:0] npc_o      // Address
+        output var logic [MEM_LINE_ADDR_W-1:0] npc_o      // Address
     );
 
-    logic [RV32-1:0] pc_q, pc_d;
+    logic [MEM_LINE_ADDR_W-1:0] pc_q, pc_d;
 
     always_comb begin
         if (branch_val)
