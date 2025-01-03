@@ -44,7 +44,7 @@ module cache
     logic wr_hit;
 
     // Split the input address into tag, index, and offset
-    assign tag     = rd_mem_addr_i[PADDR_W-1 -: TAG_W];
+    assign tag     = rd_mem_addr_i[PADDR_W-1 -: TAG_W]; //esto tira un "out of range 19:6 outside 15:0"
     assign set_idx = rd_mem_addr_i[OFFSET_W +: SET_INDEX_W];
     assign offset  = rd_mem_addr_i[OFFSET_W-1:0];
 
@@ -98,6 +98,7 @@ module cache
     // Write Operation
     always_comb begin: write_operation_logic
         wr_hit = 1'b0;
+        cache_mem_n = cache_mem_r;
         if (wr_valid_i) begin
             // Write to the cache if valid
             for (int way = 0; way < WAYS; ++way) begin
@@ -115,12 +116,22 @@ module cache
             end
             // Eviction
             if (~wr_hit) begin
-                 // Cache miss - replace line using selected way from PLRU
-                cache_mem_n[selected_way][set_idx].valid = 1'b1;
-                cache_mem_n[selected_way][set_idx].dirty = 1'b1;
-                cache_mem_n[selected_way][set_idx].tag   = tag;
-                cache_mem_n[selected_way][set_idx].data  = wr_data_i;
-                access_way[selected_way] = 1; // Update PLRU for selected way
+                for (int way = 0; way < WAYS; ++way) begin
+                    if (set_evict_way[way]) begin
+                        // Cache miss - replace line using selected way from PLRU
+                        // He puesto esto asi pero no se si es correcto (ALBERT)
+                        cache_mem_n[way][set_idx].valid = 1'b1;
+                        cache_mem_n[way][set_idx].dirty = 1'b1;
+                        cache_mem_n[way][set_idx].tag   = tag;
+                        cache_mem_n[way][set_idx].data  = wr_data_i;
+                        access_way[way] = 1; // Update PLRU for selected way
+                        //cache_mem_n[selected_way][set_idx].valid = 1'b1;
+                        //cache_mem_n[selected_way][set_idx].dirty = 1'b1;
+                        //cache_mem_n[selected_way][set_idx].tag   = tag;
+                        //cache_mem_n[selected_way][set_idx].data  = wr_data_i;
+                        //access_way[selected_way] = 1; // Update PLRU for selected way
+                    end
+                end
             end
         end
     end
