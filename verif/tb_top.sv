@@ -23,7 +23,7 @@ module tb_top;
 		rst_n = 1;
 
 	    // Run simulation for 200ns
-	    #2000ps
+	    #2000000ps
 		$finish();
 	end
 

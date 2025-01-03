@@ -75,7 +75,6 @@ module cache
         rd_addr_o = '0;
         rd_hit    = 1'b0;
 
-
         if (rd_valid_i) begin
             for (int way = 0; way < WAYS; ++way) begin
                 if (cache_mem_r[way][set_idx].valid & cache_mem_r[way][set_idx].tag == tag) begin
