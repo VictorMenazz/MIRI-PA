@@ -27,7 +27,7 @@ module alu
     // JAL  PC+"0"  PC+IMM
 
     always_comb begin
-        if (instruction_i.op == EQ || instruction_i.op == JALR)
+        if (instruction_i.op == EQ || instruction_i.op == JALR || instruction_i.op == JAL)
             a = {(32-MEM_LINE_ADDR_W)'('b0) , instruction_i.pc, 1'b1};
         else
             a = {instruction_i.rs1_data, 1'b1};

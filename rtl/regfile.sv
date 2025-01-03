@@ -50,6 +50,7 @@ module regfile
 	        registers_q <= '0;
 	    end else if (wr_rd_valid_i) begin
 	        registers_q <= registers_d;
+            registers_q[0] <= 'b0;
     	end
     end
 

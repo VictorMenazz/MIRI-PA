@@ -121,7 +121,8 @@ module decoder
                 dec_instr.fu        = CTRL_FLOW;
                 dec_instr.op        = JAL;
                 dec_instr.rd[4:0]   = instr.utype.rd;
-                dec_instr.imm       = {12'(fetch_instruction_i[31]),fetch_instruction_i[31],fetch_instruction_i[19:12],fetch_instruction_i[20],fetch_instruction_i[30:21]};
+                dec_instr.rd_val    = 1'b1;
+                dec_instr.imm       = {11'(fetch_instruction_i[31]),fetch_instruction_i[31],fetch_instruction_i[19:12],fetch_instruction_i[20],fetch_instruction_i[30:21], 1'b0};
                 dec_instr.valid     = 1'b1;
             end
             default: illegal_instr = fetch_instruction_i != 'b0;
