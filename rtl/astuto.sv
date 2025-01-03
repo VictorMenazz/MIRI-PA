@@ -37,9 +37,8 @@ module astuto
       .clk_i             (clk_i     ),
       .rst_ni            (rst_ni    ),
 
-      .branch_target_i   (),
-      .branch_valid_i    (),
-      .jal_valid_i       (),
+      .branch_target_i   (instr_ex_wb.branch_target), // if its a JAL the target is already encoded
+      .branch_valid_i    (instr_ex_wb.branch_val),    // 1 if branch or JAL
 
       .exception_i       (ex_commit_fetch),
 

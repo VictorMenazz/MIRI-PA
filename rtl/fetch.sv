@@ -12,7 +12,6 @@ module fetch
 
         input wire logic                       branch_valid_i,
         input wire logic [MEM_LINE_ADDR_W-1:0] branch_target_i,
-        input wire logic                       jal_valid_i,
 
         input wire exception_t                 exception_i,
 
@@ -59,9 +58,7 @@ module fetch
 
 
     always_comb begin
-        if (branch_valid_i)
-            pc_d = pc_q + branch_target_i;
-        else if (jal_valid_i)
+        if (branch_valid_i) // branch_target already has pc+branch or direct_jump depending if its BRANCH or JAL
             pc_d = branch_target_i;
         else if (exception_i.valid)
             pc_d = EXCEPTION_PC;
