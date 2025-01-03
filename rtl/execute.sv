@@ -13,15 +13,23 @@ module execute
         output var instr_t          instr_o
     );
 
-    logic [RV32-1:0] result;
+    logic [RV32-1:0] result, result_mult;
     logic [PC_W-1:0] branch_target;
-    logic branch;
+    logic branch, result_mult_val;
 
     alu alu_i (
       .instruction_i    (dec_instr_i),
       .branch_val_o     (branch),
       .branch_target_o  (branch_target),
       .result_o         (result)
+    );
+
+    mult mult_i (
+      .clk_i      (clk_i),
+      .rst_ni     (rst_ni),
+      .instr_i    (dec_instr_i),
+      .result_o   (result_mult),
+      .result_val_o (result_mult_val)
     );
 
 
@@ -36,7 +44,8 @@ module execute
             instr_o <= dec_instr_i;
             instr_o.branch_val    <= branch;
             instr_o.branch_target <= branch_target;
-            instr_o.rd_data       <= result;
+            instr_o.rd_data       <= (dec_instr_i.fu == MULT && dec_instr_i.op == MUL) ? result_mult : result;
+            instr_o.completed     <= (dec_instr_i.fu == MULT && dec_instr_i.op == MUL) ? result_mult_val : 1'b1;
         end
     end
 endmodule
