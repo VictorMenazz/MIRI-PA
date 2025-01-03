@@ -65,9 +65,9 @@ module astuto
       .fetch_instruction_i  (instruction_fetch_decode),
       .fetch_pc_i           (instruction_pc_fetch_decode),
       .fetch_pc_valid_i     (instruction_val_fetch_decode),
-      .wr_rd_valid_i        (),
-      .wr_rd_i              (),
-      .wr_rd_data_i         (),
+      .wr_rd_valid_i        (instr_ex_wb.completed),
+      .wr_rd_i              (instr_ex_wb.rd),
+      .wr_rd_data_i         (instr_ex_wb.rd_data),
 
       .dec_instr_o(instr_dec_ex)
     );
