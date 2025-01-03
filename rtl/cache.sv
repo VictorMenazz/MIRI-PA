@@ -119,21 +119,23 @@ module cache
             end
             // Eviction
             if (~wr_hit) begin
-                for (int way = 0; way < WAYS; ++way) begin
-                    if (set_evict_way[way]) begin
-                        // Cache miss - replace line using selected way from PLRU
-                        // He puesto esto asi pero no se si es correcto (ALBERT)
-                        cache_mem_n[way][set_idx].valid = 1'b1;
-                        cache_mem_n[way][set_idx].dirty = 1'b1;
-                        cache_mem_n[way][set_idx].tag   = tag;
-                        cache_mem_n[way][set_idx].data  = wr_data_i;
-                        access_way[way] = 1; // Update PLRU for selected way
-                        //cache_mem_n[selected_way][set_idx].valid = 1'b1;
-                        //cache_mem_n[selected_way][set_idx].dirty = 1'b1;
-                        //cache_mem_n[selected_way][set_idx].tag   = tag;
-                        //cache_mem_n[selected_way][set_idx].data  = wr_data_i;
-                        //access_way[selected_way] = 1; // Update PLRU for selected way
+                if (WAYS > 1) begin
+                    for (int way = 0; way < WAYS; ++way) begin
+                        if (set_evict_way[way]) begin
+                            // Cache miss - replace line using selected way from PLRU
+                            cache_mem_n[way][set_idx].valid = 1'b1;
+                            cache_mem_n[way][set_idx].dirty = 1'b0;
+                            cache_mem_n[way][set_idx].tag   = tag;
+                            cache_mem_n[way][set_idx].data  = wr_data_i;
+                            access_way[way] = 1; // Update PLRU for selected way
+                        end
                     end
+                end
+                else begin
+                    cache_mem_n[0][set_idx].valid = 1'b1;
+                    cache_mem_n[0][set_idx].dirty = 1'b0;
+                    cache_mem_n[0][set_idx].tag   = tag;
+                    cache_mem_n[0][set_idx].data  = wr_data_i;
                 end
             end
         end
