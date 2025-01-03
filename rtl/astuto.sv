@@ -22,30 +22,49 @@ module astuto
     instr_t instr_dec_ex, instr_ex_wb;
 
     logic [RV32-1:0] result_ex_fetch;
+    logic [RV32-1:0] instruction_fetch_decode;
+    logic [MEM_LINE_ADDR_W-1:0] instruction_pc_fetch_decode;
+    logic instruction_val_fetch_decode;
     logic            branch_val_ex_fetch;
     logic            jal_val_ex_fetch;
+    logic [MEM_LINE_ADDR_W-1:0] npc;
+    logic                       npc_val;
     exception_t      ex_commit_fetch;
 
 
     fetch #() fetch_stage
     (
-      .clk_i         (clk_i     ),
-      .rst_ni        (rst_ni    ),
-      .branch_target (),
-      .branch_val    (),
-      .jal_val       (),
-      .ex_i          (ex_commit_fetch),
-      .npc_o         (req_addr_o),
-      .npc_val_o     (req_valid_o)
+      .clk_i             (clk_i     ),
+      .rst_ni            (rst_ni    ),
+
+      .branch_target_i   (),
+      .branch_valid_i    (),
+      .jal_valid_i       (),
+
+      .exception_i       (ex_commit_fetch),
+
+      .instruction_o     (instruction_fetch_decode),    // intruction form the Icache
+      .instruction_pc_o  (instruction_pc_fetch_decode),
+      .instruction_val_o (instruction_val_fetch_decode),
+
+      .mem_req_valid_o   (req_valid_o),
+      .mem_req_addr_o    (req_addr_o),
+
+      .mem_req_wr_o      (req_wr_o),
+      .mem_req_wr_data_o (req_wr_data_o),
+
+      .mem_res_valid_i   (res_valid_i),
+      .mem_res_addr_i    (res_addr_i),
+      .mem_res_data_i    (res_data_i)
     );
 
     decode decode_stage
     (
       .clk_i                (clk_i),
       .rst_ni               (rst_ni),
-      .fetch_instruction_i  (res_data_i),
-      .fetch_pc_i           (res_addr_i),
-      .fetch_pc_valid_i     (res_valid_i),
+      .fetch_instruction_i  (instruction_fetch_decode),
+      .fetch_pc_i           (instruction_pc_fetch_decode),
+      .fetch_pc_valid_i     (instruction_val_fetch_decode),
       .wr_rd_valid_i        (),
       .wr_rd_i              (),
       .wr_rd_data_i         (),

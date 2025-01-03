@@ -16,20 +16,22 @@ module fetch
 
         input wire exception_t                 exception_i,
 
-        output var logic                       npc_valid_o,       // Valid request
-        output var logic [MEM_LINE_ADDR_W-1:0] npc_o,             // Address
+        output var [RV32-1:0]                  instruction_o,     // Instruction from memory
+        output var [MEM_LINE_ADDR_W-1:0]       instruction_pc_o,  // Instruction pc
+        output var logic                       instruction_val_o, // Valid instruction
 
         output var logic                       mem_req_valid_o,   // Valid request
         output var logic [MEM_LINE_ADDR_W-1:0] mem_req_addr_o,    // Address input (for selecting registers)
         output var logic                       mem_req_wr_o,      // Request is a write
         output var logic [MEM_LINE_W-1:0]      mem_req_wr_data_o, // Data input for writing to registers
 
-        input wire logic                       mem_res_valid_o,  // Valid response
-        input wire logic [MEM_LINE_ADDR_W-1:0] mem_res_addr_o,   // Addres output
-        input wire logic [MEM_LINE_W-1:0]      mem_res_data_o    // Data output for reading from registers
+        input wire logic                       mem_res_valid_i,  // Valid response
+        input wire logic [MEM_LINE_ADDR_W-1:0] mem_res_addr_i,   // Addres output
+        input wire logic [MEM_LINE_W-1:0]      mem_res_data_i    // Data output for reading from registers
     );
 
     logic [MEM_LINE_ADDR_W-1:0] pc_q, pc_d;
+    logic hit;
 
     // Internal logic to cache
 
@@ -42,10 +44,10 @@ module fetch
         .clk_i         (clk_i ),
         .rst_ni        (rst_ni),
 
-        .rd_valid_i    (),
-        .rd_mem_addr_i (),
+        .rd_valid_i    ('b1),
+        .rd_mem_addr_i (pc_q),
         .rd_addr_o     (),
-        .rd_data_o     (),
+        .rd_data_o     (instruction_o),
 
         .wr_valid_i    (),
         .wr_enable_i   (),
@@ -53,15 +55,15 @@ module fetch
         .wr_data_i     (),
 
         .hit_o         (hit)
-    )
+    );
 
 
     always_comb begin
-        if (branch_val)
-            pc_d = pc_q + branch_target;
-        else if (jal_val)
-            pc_d = branch_target;
-        else if (ex_i.valid)
+        if (branch_valid_i)
+            pc_d = pc_q + branch_target_i;
+        else if (jal_valid_i)
+            pc_d = branch_target_i;
+        else if (exception_i.valid)
             pc_d = EXCEPTION_PC;
         else
             pc_d = pc_q + 32'd4;
@@ -75,7 +77,7 @@ module fetch
         end
     end
 
-    assign npc_val_o = 1'b1;
-    assign npc_o     = pc_q;
+    assign instruction_val_o = 1'b1;
+    assign instruction_pc_o  = pc_q;
 
 endmodule
