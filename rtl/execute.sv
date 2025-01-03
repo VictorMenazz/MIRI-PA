@@ -45,7 +45,7 @@ module execute
             instr_o.branch_val    <= branch;
             instr_o.branch_target <= branch_target;
             instr_o.rd_data       <= (dec_instr_i.fu == MULT && dec_instr_i.op == MUL) ? result_mult : result;
-            instr_o.completed     <= (dec_instr_i.fu == MULT && dec_instr_i.op == MUL) ? result_mult_val : 1'b1;
+            instr_o.completed     <= (dec_instr_i.fu == MULT && dec_instr_i.op == MUL) ? result_mult_val : (dec_instr_i.fu == ALU || dec_instr_i.fu == CTRL_FLOW);
         end
     end
 endmodule

@@ -1,0 +1,197 @@
+[*]
+[*] GTKWave Analyzer v3.3.86 (w)1999-2017 BSI
+[*] Fri Jan  3 12:27:33 2025
+[*]
+[dumpfile] "/home/albert/MIRI-PA/waves.fst"
+[dumpfile_mtime] "Fri Jan  3 12:21:28 2025"
+[dumpfile_size] 7154
+[savefile] "/home/albert/MIRI-PA/Complete.gtkw"
+[timestart] 0
+[size] 1920 1057
+[pos] -2189 -269
+*-8.340532 210 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[treeopen] tb_top.
+[treeopen] tb_top.dut.
+[treeopen] tb_top.dut.i_astuto_core.
+[treeopen] tb_top.dut.i_astuto_core.decode_stage.
+[treeopen] tb_top.dut.i_astuto_core.execute_stage.
+[treeopen] tb_top.dut.i_astuto_core.fetch_stage.
+[sst_width] 252
+[signals_width] 258
+[sst_expanded] 1
+[sst_vpaned_height] 318
+@28
+tb_top.dut.i_astuto_core.fetch_stage.clk_i
+@800200
+-Fetch
+@22
+tb_top.dut.i_astuto_core.fetch_stage.pc_q[15:0]
+@200
+-Fetch
+@22
+tb_top.dut.i_astuto_core.fetch_stage.instruction_o[31:0]
+tb_top.dut.i_astuto_core.fetch_stage.instruction_pc_o[15:0]
+@28
+tb_top.dut.i_astuto_core.fetch_stage.instruction_val_o
+@200
+-Fetch to mem
+@22
+tb_top.dut.i_astuto_core.fetch_stage.mem_req_addr_o[15:0]
+@28
+tb_top.dut.i_astuto_core.fetch_stage.mem_req_valid_o
+@22
+tb_top.dut.i_astuto_core.fetch_stage.mem_req_wr_data_o[127:0]
+@28
+tb_top.dut.i_astuto_core.fetch_stage.mem_req_wr_o
+@200
+-Mem to Fetch
+@22
+tb_top.dut.i_astuto_core.fetch_stage.mem_res_addr_i[15:0]
+tb_top.dut.i_astuto_core.fetch_stage.mem_res_data_i[127:0]
+@28
+tb_top.dut.i_astuto_core.fetch_stage.mem_res_valid_i
+@1000200
+-Fetch
+@800200
+-I-Cache
+@200
+-I-Cache
+@22
+tb_top.dut.i_astuto_core.fetch_stage.i_instr_cache.rd_mem_addr_i[15:0]
+@28
+tb_top.dut.i_astuto_core.fetch_stage.i_instr_cache.rd_valid_i
+@22
+tb_top.dut.i_astuto_core.fetch_stage.i_instr_cache.rd_data_o[127:0]
+tb_top.dut.i_astuto_core.fetch_stage.i_instr_cache.rd_addr_o[15:0]
+@28
+tb_top.dut.i_astuto_core.fetch_stage.i_instr_cache.hit_o
+@1000200
+-I-Cache
+@800200
+-Decode
+@22
+tb_top.dut.i_astuto_core.decode_stage.fetch_instruction_i[31:0]
+tb_top.dut.i_astuto_core.decode_stage.fetch_pc_i[15:0]
+@28
+tb_top.dut.i_astuto_core.decode_stage.fetch_pc_valid_i
+@22
+tb_top.dut.i_astuto_core.decode_stage.wr_rd_data_i[31:0]
+tb_top.dut.i_astuto_core.decode_stage.wr_rd_i[4:0]
+@28
+tb_top.dut.i_astuto_core.decode_stage.wr_rd_valid_i
+@c00200
+-Dec_instruction
+@22
+[color] 3
+tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.branch_target[15:0]
+@28
+[color] 3
+tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.branch_val
+[color] 3
+tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.completed
+@22
+[color] 3
+tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.ex.cause[31:0]
+[color] 3
+tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.ex.tval[31:0]
+@28
+[color] 3
+tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.ex.valid
+@22
+[color] 3
+tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.fu[3:0]
+[color] 3
+tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.imm[31:0]
+[color] 3
+tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.op[6:0]
+[color] 3
+tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.pc[15:0]
+[color] 3
+tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.rd[4:0]
+[color] 3
+tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.rd_data[31:0]
+@28
+[color] 3
+tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.rd_val
+@22
+[color] 3
+tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.rs1[4:0]
+[color] 3
+tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.rs1_data[31:0]
+@28
+[color] 3
+tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.rs1_val
+@22
+[color] 3
+tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.rs2[4:0]
+[color] 3
+tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.rs2_data[31:0]
+@28
+[color] 3
+tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.rs2_val
+[color] 3
+tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.trans_id[2:0]
+[color] 3
+tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.valid
+@1401200
+-Dec_instruction
+@1000200
+-Decode
+@800200
+-Regdile
+@22
+[color] 7
+tb_top.dut.i_astuto_core.decode_stage.regfile_i.rd_rs1_i[4:0]
+@28
+[color] 7
+tb_top.dut.i_astuto_core.decode_stage.regfile_i.rd_rs1_valid_i
+@22
+[color] 7
+tb_top.dut.i_astuto_core.decode_stage.regfile_i.rd_rs1_data_o[31:0]
+[color] 7
+tb_top.dut.i_astuto_core.decode_stage.regfile_i.rd_rs2_i[4:0]
+@28
+[color] 7
+tb_top.dut.i_astuto_core.decode_stage.regfile_i.rd_rs2_valid_i
+@22
+[color] 7
+tb_top.dut.i_astuto_core.decode_stage.regfile_i.rd_rs2_data_o[31:0]
+[color] 7
+tb_top.dut.i_astuto_core.decode_stage.regfile_i.wr_rd_i[4:0]
+@28
+[color] 7
+tb_top.dut.i_astuto_core.decode_stage.regfile_i.wr_rd_valid_i
+@22
+[color] 7
+tb_top.dut.i_astuto_core.decode_stage.regfile_i.wr_rd_data_i[31:0]
+@1000200
+-Regdile
+@c00201
+-Alu|Mult
+@22
+tb_top.dut.i_astuto_core.execute_stage.alu_i.a[32:0]
+tb_top.dut.i_astuto_core.execute_stage.alu_i.b[32:0]
+tb_top.dut.i_astuto_core.execute_stage.alu_i.branch_target_o[15:0]
+@28
+tb_top.dut.i_astuto_core.execute_stage.alu_i.branch_val_o
+@22
+tb_top.dut.i_astuto_core.execute_stage.alu_i.result_o[31:0]
+@200
+-Mult
+@c00200
+-stages
+@22
+tb_top.dut.i_astuto_core.execute_stage.mult_i.result_m1[31:0]
+tb_top.dut.i_astuto_core.execute_stage.mult_i.result_m2[31:0]
+tb_top.dut.i_astuto_core.execute_stage.mult_i.result_m3[31:0]
+tb_top.dut.i_astuto_core.execute_stage.mult_i.result_m4[31:0]
+@1401200
+-stages
+@28
+tb_top.dut.i_astuto_core.execute_stage.mult_i.result_val_o
+@22
+tb_top.dut.i_astuto_core.execute_stage.mult_i.result_o[31:0]
+@1401201
+-Alu|Mult
+[pattern_trace] 1
+[pattern_trace] 0
