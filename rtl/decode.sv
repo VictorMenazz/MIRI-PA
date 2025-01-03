@@ -12,24 +12,31 @@ module decode
         input wire logic [PC_W-1:0]       fetch_pc_i,
         input wire logic                  fetch_pc_valid_i,
 
-        input wire logic                  wr_rd_valid_i,
-        input wire logic [NUM_REGS_W-1:0] wr_rd_i,
-        input wire logic [REG_W-1:0]      wr_rd_data_i,
         input wire logic                  flush_i,
-        input wire logic [TRANS_ID_BITS-1:0] trans_id_i,
-        input wire logic                  rob_full_i,
+        input wire instr_t [NUM_COMPLETION_PORTS-1:0]   completion_queues_i,          // Completion ports
 
-        output var instr_t                dec_instr_o
+        output var instr_t                              dec_instr_o,
+        output var logic                                sb_valid_o,    // store buffer can commit the store
+        output var logic [TRANS_ID_BITS-1:0]            sb_trans_id_o, // id of the store to send
+        output var logic                                branch_valid_o,
+        output var logic [MEM_LINE_ADDR_W-1:0]          branch_target_o,
+        output var logic                                rob_full_o,
+        output var logic                                rob_stall_o,
+        output var exception_t                          exception_o
     );
 
-    instr_t dec_instr;
+    instr_t dec_instr, dec_instr_q;
     logic [REG_W-1:0] rs1, rs2;
+    logic [TRANS_ID_BITS-1:0] trans_id_rob_dec;
+    logic                  rob_wr_rd_valid, rob_stall_q;
+    logic [NUM_REGS_W-1:0] rob_wr_rd;
+    logic [REG_W-1:0]      rob_wr_rd_data;
 
     decoder decode_stage
     (
       .fetch_instruction_i  (fetch_instruction_i),
       .fetch_pc_i           (fetch_pc_i),
-      .trans_id_i           (trans_id_i),
+      .trans_id_i           (trans_id_rob_dec),
       .dec_instr_o          (dec_instr)
     );
 
@@ -39,9 +46,9 @@ module decode
       .clk_i,
       .rst_ni,
 
-      .wr_rd_valid_i    (wr_rd_valid_i),
-      .wr_rd_i          (wr_rd_i),
-      .wr_rd_data_i     (wr_rd_data_i),
+      .wr_rd_valid_i    (rob_wr_rd_valid),
+      .wr_rd_i          (rob_wr_rd),
+      .wr_rd_data_i     (rob_wr_rd_data),
 
       .rd_rs1_valid_i   (dec_instr.rs1_val),
       .rd_rs1_i         (dec_instr.rs1),
@@ -52,21 +59,54 @@ module decode
       .rd_rs2_data_o    (rs2)
     );
 
+    rob rob_i (
+      .clk_i,
+      .rst_ni,
+
+      .instruction_i   (dec_instr),
+      .iq_i            (completion_queues_i),
+
+      .trans_id_o      (trans_id_rob_dec),
+      .full_o          (rob_full_o),
+
+      .sb_valid_o      (sb_valid_o),
+      .sb_trans_id_o   (sb_trans_id_o),
+
+      .wr_rd_valid_o   (rob_wr_rd_valid),
+      .wr_rd_o         (rob_wr_rd),
+      .wr_rd_data_o    (rob_wr_rd_data),
+
+      .branch_valid_o  (branch_valid_o),
+      .branch_target_o (branch_target_o),
+      .stall_o         (rob_stall_o),
+
+      .exception_o     (exception_o)
+    );
+
+    always_comb begin
+        dec_instr_o.valid = rob_stall_q && ~rob_stall_o ? 1 : 0; // we save a cycle because we already have the decoding done
+        dec_instr_o.rs1_data = rob_stall_q && ~rob_stall_o ? rs1 : 0;
+        dec_instr_o.rs2_data = rob_stall_q && ~rob_stall_o ? rs2 : 0;
+        dec_instr_o = dec_instr_q;
+    end
 
     always_ff @(posedge clk_i or negedge rst_ni) begin
         if (~rst_ni || flush_i) begin
-	        dec_instr_o <= '{op: ADD,
+	        dec_instr_q <= '{op: ADD,
                              fu: NOP,
                              ex: '{default: '0},
                              default: 'b0
                             };
+            rob_stall_q <= 0;
         end else begin
-            if (~rob_full_i) begin
-                dec_instr_o          <= dec_instr;
-                dec_instr_o.trans_id <= trans_id_i;
-                dec_instr_o.rs1_data <= rs1;
-                dec_instr_o.rs2_data <= rs2;
+            dec_instr_q          <= dec_instr;
+            dec_instr_q.trans_id <= trans_id_rob_dec;
+            dec_instr_q.rs1_data <= rs1;
+            dec_instr_q.rs2_data <= rs2;
+            if (rob_full_o || rob_stall_o) begin
+                dec_instr_q.valid    <= 0;
             end
+            rob_stall_q <= rob_stall_o;
         end
     end
 

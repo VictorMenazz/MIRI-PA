@@ -1,23 +1,22 @@
 [*]
 [*] GTKWave Analyzer v3.3.86 (w)1999-2017 BSI
-[*] Fri Jan  3 19:38:28 2025
+[*] Fri Jan  3 21:01:37 2025
 [*]
 [dumpfile] "/home/albert/MIRI-PA/waves.fst"
-[dumpfile_mtime] "Fri Jan  3 19:37:47 2025"
-[dumpfile_size] 12625
+[dumpfile_mtime] "Fri Jan  3 21:00:42 2025"
+[dumpfile_size] 14155
 [savefile] "/home/albert/MIRI-PA/Complete.gtkw"
-[timestart] 1369
+[timestart] 0
 [size] 1920 1057
 [pos] -1929 -32
-*-9.168302 3376 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+*-10.168302 3617 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
 [treeopen] tb_top.
 [treeopen] tb_top.dut.
 [treeopen] tb_top.dut.i_astuto_core.
 [treeopen] tb_top.dut.i_astuto_core.decode_stage.
+[treeopen] tb_top.dut.i_astuto_core.decode_stage.rob_i.
 [treeopen] tb_top.dut.i_astuto_core.execute_stage.
 [treeopen] tb_top.dut.i_astuto_core.fetch_stage.
-[treeopen] tb_top.dut.i_astuto_core.rob_i.
-[treeopen] tb_top.dut.i_astuto_core.rob_i.iq_i[1].
 [treeopen] tb_top.dut.i_main_memory.
 [treeopen] tb_top.dut.i_main_memory.i_mem_latency.response_queue_logic.
 [sst_width] 252
@@ -104,11 +103,6 @@ tb_top.dut.i_astuto_core.decode_stage.fetch_instruction_i[31:0]
 tb_top.dut.i_astuto_core.decode_stage.fetch_pc_i[15:0]
 @28
 tb_top.dut.i_astuto_core.decode_stage.fetch_pc_valid_i
-@22
-tb_top.dut.i_astuto_core.decode_stage.wr_rd_data_i[31:0]
-tb_top.dut.i_astuto_core.decode_stage.wr_rd_i[4:0]
-@28
-tb_top.dut.i_astuto_core.decode_stage.wr_rd_valid_i
 @800200
 -Dec_instruction
 @22
@@ -120,12 +114,12 @@ tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.branch_val
 [color] 3
 tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.completed
 @22
-[color] 3
+[color] 1
 tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.ex.cause[31:0]
-[color] 3
+[color] 1
 tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.ex.tval[31:0]
 @28
-[color] 3
+[color] 1
 tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.ex.valid
 @22
 [color] 3
@@ -163,10 +157,13 @@ tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.rs2_val
 tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.trans_id[2:0]
 [color] 3
 tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.valid
+tb_top.dut.i_astuto_core.decode_stage.rob_stall_o
+@29
+tb_top.dut.i_astuto_core.decode_stage.rob_stall_q
 @1000200
 -Dec_instruction
 -Decode
-@c00200
+@800200
 -Regdile
 @22
 [color] 7
@@ -193,130 +190,154 @@ tb_top.dut.i_astuto_core.decode_stage.regfile_i.wr_rd_valid_i
 @22
 [color] 7
 tb_top.dut.i_astuto_core.decode_stage.regfile_i.wr_rd_data_i[31:0]
-@1401200
+@1000200
 -Regdile
 @800200
 -ROB
 @28
-tb_top.dut.i_astuto_core.rob_i.head_q[2:0]
-tb_top.dut.i_astuto_core.rob_i.tail_q[2:0]
-tb_top.dut.i_astuto_core.rob_i.trans_id_o[2:0]
-tb_top.dut.i_astuto_core.rob_i.full_o
-tb_top.dut.i_astuto_core.rob_i.empty
+tb_top.dut.i_astuto_core.decode_stage.rob_i.head_q[2:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.tail_q[2:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.trans_id_o[2:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.full_o
+tb_top.dut.i_astuto_core.decode_stage.rob_i.stall_o
+@800200
+-Rob Head
 @22
-tb_top.dut.i_astuto_core.rob_i.wr_rd_data_o[31:0]
-tb_top.dut.i_astuto_core.rob_i.wr_rd_o[4:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.rob_head.branch_target[15:0]
 @28
-tb_top.dut.i_astuto_core.rob_i.wr_rd_valid_o
+tb_top.dut.i_astuto_core.decode_stage.rob_i.rob_head.branch_val
+tb_top.dut.i_astuto_core.decode_stage.rob_i.rob_head.completed
 @22
-tb_top.dut.i_astuto_core.rob_i.branch_target_o[15:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.rob_head.ex.cause[31:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.rob_head.ex.tval[31:0]
 @28
-tb_top.dut.i_astuto_core.rob_i.branch_valid_o
+tb_top.dut.i_astuto_core.decode_stage.rob_i.rob_head.ex.valid
+@22
+tb_top.dut.i_astuto_core.decode_stage.rob_i.rob_head.fu[3:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.rob_head.imm[31:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.rob_head.op[6:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.rob_head.pc[15:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.rob_head.rd[4:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.rob_head.rd_data[31:0]
+@28
+tb_top.dut.i_astuto_core.decode_stage.rob_i.rob_head.rd_val
+@22
+tb_top.dut.i_astuto_core.decode_stage.rob_i.rob_head.rs1[4:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.rob_head.rs1_data[31:0]
+@28
+tb_top.dut.i_astuto_core.decode_stage.rob_i.rob_head.rs1_val
+@22
+tb_top.dut.i_astuto_core.decode_stage.rob_i.rob_head.rs2[4:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.rob_head.rs2_data[31:0]
+@28
+tb_top.dut.i_astuto_core.decode_stage.rob_i.rob_head.rs2_val
+tb_top.dut.i_astuto_core.decode_stage.rob_i.rob_head.trans_id[2:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.rob_head.valid
+@1000200
+-Rob Head
 @c00200
 -GIQ
 @22
-tb_top.dut.i_astuto_core.rob_i.iq_i[0].branch_target[15:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[0].branch_target[15:0]
 @28
-tb_top.dut.i_astuto_core.rob_i.iq_i[0].branch_val
-tb_top.dut.i_astuto_core.rob_i.iq_i[0].completed
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[0].branch_val
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[0].completed
 @22
-tb_top.dut.i_astuto_core.rob_i.iq_i[0].ex.cause[31:0]
-tb_top.dut.i_astuto_core.rob_i.iq_i[0].ex.tval[31:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[0].ex.cause[31:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[0].ex.tval[31:0]
 @28
-tb_top.dut.i_astuto_core.rob_i.iq_i[0].ex.valid
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[0].ex.valid
 @22
-tb_top.dut.i_astuto_core.rob_i.iq_i[0].fu[3:0]
-tb_top.dut.i_astuto_core.rob_i.iq_i[0].imm[31:0]
-tb_top.dut.i_astuto_core.rob_i.iq_i[0].op[6:0]
-tb_top.dut.i_astuto_core.rob_i.iq_i[0].pc[15:0]
-tb_top.dut.i_astuto_core.rob_i.iq_i[0].rd[4:0]
-tb_top.dut.i_astuto_core.rob_i.iq_i[0].rd_data[31:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[0].fu[3:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[0].imm[31:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[0].op[6:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[0].pc[15:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[0].rd[4:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[0].rd_data[31:0]
 @28
-tb_top.dut.i_astuto_core.rob_i.iq_i[0].rd_val
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[0].rd_val
 @22
-tb_top.dut.i_astuto_core.rob_i.iq_i[0].rs1[4:0]
-tb_top.dut.i_astuto_core.rob_i.iq_i[0].rs1_data[31:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[0].rs1[4:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[0].rs1_data[31:0]
 @28
-tb_top.dut.i_astuto_core.rob_i.iq_i[0].rs1_val
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[0].rs1_val
 @22
-tb_top.dut.i_astuto_core.rob_i.iq_i[0].rs2[4:0]
-tb_top.dut.i_astuto_core.rob_i.iq_i[0].rs2_data[31:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[0].rs2[4:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[0].rs2_data[31:0]
 @28
-tb_top.dut.i_astuto_core.rob_i.iq_i[0].rs2_val
-tb_top.dut.i_astuto_core.rob_i.iq_i[0].trans_id[2:0]
-tb_top.dut.i_astuto_core.rob_i.iq_i[0].valid
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[0].rs2_val
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[0].trans_id[2:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[0].valid
 @1401200
 -GIQ
-@29
-tb_top.dut.i_astuto_core.rob_i.siq_pointer_q[2:0]
-@800200
+@c00200
 -SIQ
 @22
-tb_top.dut.i_astuto_core.rob_i.iq_i[1].branch_target[15:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[1].branch_target[15:0]
 @28
-tb_top.dut.i_astuto_core.rob_i.iq_i[1].branch_val
-tb_top.dut.i_astuto_core.rob_i.iq_i[1].completed
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[1].branch_val
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[1].completed
 @22
-tb_top.dut.i_astuto_core.rob_i.iq_i[1].ex.cause[31:0]
-tb_top.dut.i_astuto_core.rob_i.iq_i[1].ex.tval[31:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[1].ex.cause[31:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[1].ex.tval[31:0]
 @28
-tb_top.dut.i_astuto_core.rob_i.iq_i[1].ex.valid
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[1].ex.valid
 @22
-tb_top.dut.i_astuto_core.rob_i.iq_i[1].fu[3:0]
-tb_top.dut.i_astuto_core.rob_i.iq_i[1].imm[31:0]
-tb_top.dut.i_astuto_core.rob_i.iq_i[1].op[6:0]
-tb_top.dut.i_astuto_core.rob_i.iq_i[1].pc[15:0]
-tb_top.dut.i_astuto_core.rob_i.iq_i[1].rd[4:0]
-tb_top.dut.i_astuto_core.rob_i.iq_i[1].rd_data[31:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[1].fu[3:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[1].imm[31:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[1].op[6:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[1].pc[15:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[1].rd[4:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[1].rd_data[31:0]
 @28
-tb_top.dut.i_astuto_core.rob_i.iq_i[1].rd_val
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[1].rd_val
 @22
-tb_top.dut.i_astuto_core.rob_i.iq_i[1].rs1[4:0]
-tb_top.dut.i_astuto_core.rob_i.iq_i[1].rs1_data[31:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[1].rs1[4:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[1].rs1_data[31:0]
 @28
-tb_top.dut.i_astuto_core.rob_i.iq_i[1].rs1_val
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[1].rs1_val
 @22
-tb_top.dut.i_astuto_core.rob_i.iq_i[1].rs2[4:0]
-tb_top.dut.i_astuto_core.rob_i.iq_i[1].rs2_data[31:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[1].rs2[4:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[1].rs2_data[31:0]
 @28
-tb_top.dut.i_astuto_core.rob_i.iq_i[1].rs2_val
-tb_top.dut.i_astuto_core.rob_i.iq_i[1].trans_id[2:0]
-tb_top.dut.i_astuto_core.rob_i.iq_i[1].valid
-@1000200
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[1].rs2_val
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[1].trans_id[2:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[1].valid
+@1401200
 -SIQ
 @c00200
 -MIQ
 @22
-tb_top.dut.i_astuto_core.rob_i.iq_i[2].branch_target[15:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[2].branch_target[15:0]
 @28
-tb_top.dut.i_astuto_core.rob_i.iq_i[2].branch_val
-tb_top.dut.i_astuto_core.rob_i.iq_i[2].completed
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[2].branch_val
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[2].completed
 @22
-tb_top.dut.i_astuto_core.rob_i.iq_i[2].ex.cause[31:0]
-tb_top.dut.i_astuto_core.rob_i.iq_i[2].ex.tval[31:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[2].ex.cause[31:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[2].ex.tval[31:0]
 @28
-tb_top.dut.i_astuto_core.rob_i.iq_i[2].ex.valid
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[2].ex.valid
 @22
-tb_top.dut.i_astuto_core.rob_i.iq_i[2].fu[3:0]
-tb_top.dut.i_astuto_core.rob_i.iq_i[2].imm[31:0]
-tb_top.dut.i_astuto_core.rob_i.iq_i[2].op[6:0]
-tb_top.dut.i_astuto_core.rob_i.iq_i[2].pc[15:0]
-tb_top.dut.i_astuto_core.rob_i.iq_i[2].rd[4:0]
-tb_top.dut.i_astuto_core.rob_i.iq_i[2].rd_data[31:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[2].fu[3:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[2].imm[31:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[2].op[6:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[2].pc[15:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[2].rd[4:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[2].rd_data[31:0]
 @28
-tb_top.dut.i_astuto_core.rob_i.iq_i[2].rd_val
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[2].rd_val
 @22
-tb_top.dut.i_astuto_core.rob_i.iq_i[2].rs1[4:0]
-tb_top.dut.i_astuto_core.rob_i.iq_i[2].rs1_data[31:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[2].rs1[4:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[2].rs1_data[31:0]
 @28
-tb_top.dut.i_astuto_core.rob_i.iq_i[2].rs1_val
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[2].rs1_val
 @22
-tb_top.dut.i_astuto_core.rob_i.iq_i[2].rs2[4:0]
-tb_top.dut.i_astuto_core.rob_i.iq_i[2].rs2_data[31:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[2].rs2[4:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[2].rs2_data[31:0]
 @28
-tb_top.dut.i_astuto_core.rob_i.iq_i[2].rs2_val
-tb_top.dut.i_astuto_core.rob_i.iq_i[2].trans_id[2:0]
-tb_top.dut.i_astuto_core.rob_i.iq_i[2].valid
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[2].rs2_val
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[2].trans_id[2:0]
+tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[2].valid
 @1401200
 -MIQ
 @1000200

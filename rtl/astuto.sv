@@ -22,7 +22,7 @@ module astuto
     instr_t instr_dec_ex, instr_ex_wb, instr_ex_mul_wb;
     instr_t [NUM_COMPLETION_PORTS-1:0] completion_queues; // Completion ports
 
-    logic rob_wr_completed, branch_val, rob_full, sb_valid;
+    logic rob_wr_completed, branch_val, rob_full, sb_valid, rob_stall;
     logic [5:0] rob_wb_rd;
     logic [RV32-1:0] rob_wb_rd_data;
     logic [TRANS_ID_BITS-1:0] trans_id_rob_dec, sb_trans_id;
@@ -45,7 +45,7 @@ module astuto
       .branch_valid_i    (branch_val                  ), // 1 if branch or JAL
 
       .exception_i       (rob_exception               ),
-      .rob_full_i        (rob_full                    ),
+      .rob_full_i        (rob_full || rob_stall       ),
       .flush_o           (flush                       ),
 
       .instruction_o     (instruction_fetch_decode    ),    // intruction form the Icache
@@ -66,17 +66,22 @@ module astuto
     (
       .clk_i                (clk_i),
       .rst_ni               (rst_ni),
+
       .fetch_instruction_i  (instruction_fetch_decode),
       .fetch_pc_i           (instruction_pc_fetch_decode),
       .fetch_pc_valid_i     (instruction_val_fetch_decode),
-      .wr_rd_valid_i        (rob_wr_completed),
-      .wr_rd_i              (rob_wb_rd),
-      .wr_rd_data_i         (rob_wb_rd_data),
-      .flush_i              (flush),
-      .trans_id_i           (trans_id_rob_dec),
-      .rob_full_i           (rob_full),
 
-      .dec_instr_o(instr_dec_ex)
+      .flush_i              (flush),
+      .completion_queues_i  (completion_queues),
+
+      .dec_instr_o          (instr_dec_ex),
+      .sb_valid_o           (sb_valid),
+      .sb_trans_id_o        (sb_trans_id),
+      .branch_valid_o       (branch_val),
+      .branch_target_o      (branch_target),
+      .rob_full_o           (rob_full),
+      .rob_stall_o          (rob_stall),
+      .exception_o          (rob_exception)
     );
 
     execute #() execute_stage (
@@ -180,30 +185,5 @@ module astuto
                                       default: 'b0
                                      };
     assign completion_queues[SIQ] = instr_ex_mul_wb;
-
-    rob rob_i (
-      .clk_i,
-      .rst_ni,
-
-      .instruction_i   (instr_dec_ex),
-      .iq_i            (completion_queues),
-
-      .trans_id_o      (trans_id_rob_dec),
-      .full_o          (rob_full),
-
-      .sb_valid_o      (sb_valid),
-      .sb_trans_id_o   (sb_trans_id),
-
-      .wr_rd_valid_o   (rob_wr_completed),
-      .wr_rd_o         (rob_wb_rd),
-      .wr_rd_data_o    (rob_wb_rd_data),
-
-      .branch_valid_o  (branch_val),
-      .branch_target_o (branch_target),
-
-      .exception_o     (rob_exception)
-    );
-
-
 
 endmodule
