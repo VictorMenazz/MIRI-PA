@@ -31,6 +31,7 @@ module fetch
     );
 
     logic [MEM_LINE_ADDR_W-1:0] pc_q, pc_d;
+    logic [MEM_LINE_ADDR_W-1:0] addr_req_n, addr_req_r;
     logic cache_hit;
     logic [CACHE_LINE_W-1:0] cache_data;
 
@@ -64,9 +65,26 @@ module fetch
         mem_req_wr_o      = '0;
         mem_req_wr_data_o = '0;
 
-        if (~cache_hit) begin
+        addr_req_n        = addr_req_r;
+
+        if (~cache_hit & (addr_req_r != pc_q)) begin
             mem_req_valid_o = '1;
             mem_req_addr_o  = pc_q;
+            addr_req_n = pc_q;
+        end
+    end
+
+    always_comb begin: instruction_logic
+        instruction_o = '0;
+        // TO-DO: missaligned handler?
+        if (cache_hit) begin
+            case (pc_q[3:0])
+                4'b0000: instruction_o = cache_data[31:0];
+                4'b0100: instruction_o = cache_data[63:32];
+                4'b1000: instruction_o = cache_data[95:64];
+                4'b1100: instruction_o = cache_data[127:96];
+                default: instruction_o = '0;
+            endcase
         end
     end
 
@@ -102,9 +120,11 @@ module fetch
 
     always_ff @(posedge clk_i or negedge rst_ni)begin : proc_ffs
         if (~rst_ni) begin
-            pc_q <= INITIAL_PC;
+            pc_q       <= INITIAL_PC;
+            addr_req_r <= '0;
         end else begin
-            pc_q <= pc_d;
+            pc_q       <= pc_d;
+            addr_req_r <= addr_req_n;
         end
     end
 
