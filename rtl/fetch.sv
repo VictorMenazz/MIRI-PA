@@ -30,7 +30,7 @@ module fetch
     );
 
     logic [MEM_LINE_ADDR_W-1:0] pc_q, pc_d;
-    logic hit;
+    logic cache_hit;
 
     // Internal logic to cache
 
@@ -48,13 +48,25 @@ module fetch
         .rd_addr_o     (),
         .rd_data_o     (instruction_o),
 
-        .wr_valid_i    (),
-        .wr_enable_i   (),
-        .wr_mem_addr_i (),
-        .wr_data_i     (),
+        .wr_valid_i    (mem_res_valid_i),
+        .wr_enable_i   (mem_res_valid_i),
+        .wr_mem_addr_i (mem_res_addr_i),
+        .wr_data_i     (mem_res_data_i),
 
-        .hit_o         (hit)
+        .hit_o         (cache_hit)
     );
+
+    always_comb begin: req_mem
+        mem_req_valid_o   = '0;
+        mem_req_addr_o    = '0;
+        mem_req_wr_o      = '0;
+        mem_req_wr_data_o = '0;
+
+        if (~cache_hit) begin
+            mem_req_valid_o = '1;
+            mem_req_addr_o  = pc_q;
+        end
+    end
 
 
     always_comb begin
@@ -62,7 +74,7 @@ module fetch
             pc_d = branch_target_i;
         else if (exception_i.valid)
             pc_d = EXCEPTION_PC;
-        else if (!hit)
+        else if (~cache_hit)
             pc_d = pc_q;
         else
             pc_d = pc_q + 32'd4;
@@ -76,7 +88,7 @@ module fetch
         end
     end
 
-    assign instruction_val_o = hit;
+    assign instruction_val_o = cache_hit;
     assign instruction_pc_o  = pc_q;
 
 endmodule
