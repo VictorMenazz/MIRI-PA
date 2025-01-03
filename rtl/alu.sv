@@ -23,7 +23,8 @@ module alu
     // ADD  RS1+RS2 -
     // SUB  RS1-RS2 -
     // EQ   -       PC+RS1
-    // JAL  PC+"0"  RS1
+    // JALR PC+"0"  RS1+IMM
+    // JAL  PC+"0"  PC+IMM
 
     always_comb begin
         if (instruction_i.op == EQ || instruction_i.op == JALR)
@@ -48,6 +49,16 @@ module alu
     assign result_o = result[RV32:1];
 
     // In case of JALR set branch target to RS1, else to PC+RS1
-    assign branch_target_o = instruction_i.op == JALR ? instruction_i.rs1_data[PC_W-1:0] : result[PC_W:1];
-    assign branch_val_o    = instruction_i.op == EQ ? z_flag : (instruction_i.op == JALR);
+    always_comb begin
+        if (instruction_i.op == JALR)
+            branch_target_o = instruction_i.rs1_data[PC_W-1:0] + instruction_i.imm;
+        else if (instruction_i.op == JAL)
+            branch_target_o = instruction_i.pc[PC_W-1:0] + instruction_i.imm;
+        else if (instruction_i.op == JAL)
+            branch_target_o = instruction_i.pc[PC_W-1:0] + instruction_i.imm;
+        else
+            branch_target_o = result[PC_1:1];
+
+        branch_val_o    = instruction_i.op == EQ ? z_flag : (instruction_i.op == JALR || instruction_i.op == JAL);
+    end
 endmodule

@@ -111,9 +111,18 @@ module decoder
                 dec_instr.rd [4:0]  = instr.itype.rd;
                 dec_instr.rs1_val   = 1'b1;
                 dec_instr.rd_val    = 1'b1;
+                dec_instr.imm       = {20'(fetch_instruction_i[31]),fetch_instruction_i[31:20]};
                 dec_instr.valid     = 1'b1;
                 // invalid jump and link register -> reserved for vector encoding
                 if (instr.itype.funct3 != 3'b0) illegal_instr = 1'b1;
+            end
+            // Jump and link
+            riscv::OpcodeJal: begin
+                dec_instr.fu        = CTRL_FLOW;
+                dec_instr.op        = JAL;
+                dec_instr.rd[4:0]   = instr.utype.rd;
+                dec_instr.imm       = {12'(fetch_instruction_i[31]),fetch_instruction_i[31],fetch_instruction_i[19:12],fetch_instruction_i[20],fetch_instruction_i[30:21]};
+                dec_instr.valid     = 1'b1;
             end
             default: illegal_instr = fetch_instruction_i != 'b0;
         endcase
