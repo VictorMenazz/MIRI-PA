@@ -33,7 +33,7 @@ module astuto
     logic instruction_val_fetch_decode, flush;
 
     //internal signals for memory request and response
-    mem_req_t  i_mem_req, d_mem_req;
+    mem_req_t  i_mem_req, d_mem_req, d_mem_pen, i_mem_pen;
     mem_res_t  i_mem_res, d_mem_res;
 
     fetch #() fetch_stage
@@ -113,11 +113,11 @@ module astuto
     );
 
     always_comb begin: mem_req_logic
-        if (res_addr_i == i_mem_req.addr) begin
+        if (res_addr_i == i_mem_pen.addr) begin
             i_mem_res.valid = res_valid_i;
             i_mem_res.addr  = res_addr_i;
             i_mem_res.data  = res_data_i;
-        end else if (res_addr_i == d_mem_req.addr) begin
+        end else if (res_addr_i == d_mem_pen.addr) begin
             d_mem_res.valid = res_valid_i;
             d_mem_res.addr  = res_addr_i;
             d_mem_res.data  = res_data_i;
@@ -159,6 +159,18 @@ module astuto
                 req_wr_data_o = '0;
             end
         endcase
+    end
+
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+        if (~rst_ni) begin
+            i_mem_pen <= '{default: 0};
+            d_mem_pen <= '{default: 0};
+        end else begin
+            if (i_mem_req.valid) i_mem_pen <= i_mem_req;
+            if (res_addr_i == i_mem_pen.addr && i_mem_pen.valid) i_mem_pen <= '{default: 0};
+            if (d_mem_req.valid) d_mem_pen <= d_mem_req;
+            if (res_addr_i == d_mem_pen.addr && d_mem_pen.valid) d_mem_pen <= '{default: 0};
+        end
     end
 
     assign completion_queues[GIQ] = instr_ex_wb;
