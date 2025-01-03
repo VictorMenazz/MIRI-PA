@@ -32,6 +32,7 @@ module fetch
 
     logic [MEM_LINE_ADDR_W-1:0] pc_q, pc_d;
     logic cache_hit;
+    logic [CACHE_LINE_W-1:0] cache_data;
 
     // Internal logic to cache
 
@@ -41,20 +42,20 @@ module fetch
     // Instruction cache
     cache #() i_instr_cache
     (
-        .clk_i         (clk_i ),
-        .rst_ni        (rst_ni),
+        .clk_i         (clk_i          ),
+        .rst_ni        (rst_ni         ),
 
-        .rd_valid_i    ('b1),
-        .rd_mem_addr_i (pc_q),
-        .rd_addr_o     (),
-        .rd_data_o     (instruction_o),
+        .rd_valid_i    ('b1            ),
+        .rd_mem_addr_i (pc_q           ),
+        .rd_addr_o     (               ),
+        .rd_data_o     (cache_data     ),
 
         .wr_valid_i    (mem_res_valid_i),
         .wr_enable_i   (mem_res_valid_i),
-        .wr_mem_addr_i (mem_res_addr_i),
-        .wr_data_i     (mem_res_data_i),
+        .wr_mem_addr_i (mem_res_addr_i ),
+        .wr_data_i     (mem_res_data_i ),
 
-        .hit_o         (cache_hit)
+        .hit_o         (cache_hit      )
     );
 
     always_comb begin: req_mem
@@ -66,6 +67,20 @@ module fetch
         if (~cache_hit) begin
             mem_req_valid_o = '1;
             mem_req_addr_o  = pc_q;
+        end
+    end
+
+    always_comb begin: instruction_logic
+        instruction_o = '0;
+        // TO-DO: missaligned handler?
+        if (cache_hit) begin
+            case (pc_q[3:0])
+                4'b0000: instruction_o = cache_data[31:0];
+                4'b0100: instruction_o = cache_data[63:32];
+                4'b1000: instruction_o = cache_data[95:64];
+                4'b1100: instruction_o = cache_data[127:96];
+                default: instruction_o = '0;
+            endcase
         end
     end
 

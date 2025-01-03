@@ -27,9 +27,9 @@ module cache
     );
 
     // Local parameters for address decoding
-    localparam SET_INDEX_W     = $clog2(SETS);                   // Bits for set index
-    localparam OFFSET_W        = $clog2(CACHE_LINE_BYTES);       // Bits for offset within a cache line
-    localparam TAG_W           = PADDR_W - INDEX_W - OFFSET_W;   // Bits for tag
+    localparam SET_INDEX_W     = $clog2(SETS);                     // Bits for set index
+    localparam OFFSET_W        = $clog2(CACHE_LINE_BYTES);         // Bits for offset within a cache line
+    localparam TAG_W           = MEM_LINE_ADDR_W - OFFSET_W; // Bits for tag
     localparam SAFE_CLOG2_WAYS = (WAYS > 1) ? $clog2(WAYS) : 1;
 
     cache_line_t [WAYS-1:0][SETS-1:0] cache_mem_r, cache_mem_n;
@@ -45,7 +45,7 @@ module cache
     logic wr_hit;
 
     // Split the input address into tag, index, and offset
-    assign tag     = rd_mem_addr_i[PADDR_W-5 -: TAG_W];
+    assign tag     = rd_mem_addr_i[OFFSET_W +: TAG_W];
     assign set_idx = rd_mem_addr_i[OFFSET_W +: SET_INDEX_W];
     assign offset  = rd_mem_addr_i[OFFSET_W-1:0];
 
