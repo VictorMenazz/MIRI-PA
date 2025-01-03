@@ -30,34 +30,36 @@ module astuto
     logic [MEM_LINE_ADDR_W-1:0] npc;
     logic                       npc_val, flush;
 
+    //internal signals for memory request and response
+    mem_req_t  i_mem_req, d_mem_req;
+    mem_res_t  i_mem_res, d_mem_req;
 
     fetch #() fetch_stage
     (
-      .clk_i             (clk_i     ),
-      .rst_ni            (rst_ni    ),
+      .clk_i             (clk_i                       ),
+      .rst_ni            (rst_ni                      ),
 
-      .branch_target_i   (instr_ex_wb.branch_target), // if its a JAL the target is already encoded
-      .branch_valid_i    (instr_ex_wb.branch_val),    // 1 if branch or JAL
+      .branch_target_i   (instr_ex_wb.branch_target   ), // if its a JAL the target is already encoded
+      .branch_valid_i    (instr_ex_wb.branch_val      ),    // 1 if branch or JAL
 
-      .exception_i       (instr_ex_wb.ex),
-      .flush_o           (flush),
+      .exception_i       (instr_ex_wb.ex              ),
+      .flush_o           (flush                       ),
 
-      .instruction_o     (instruction_fetch_decode),    // intruction form the Icache
-      .instruction_pc_o  (instruction_pc_fetch_decode),
+      .instruction_o     (instruction_fetch_decode    ),    // intruction form the Icache
+      .instruction_pc_o  (instruction_pc_fetch_decode ),
       .instruction_val_o (instruction_val_fetch_decode),
 
-      .mem_req_valid_o   (req_valid_o),
-      .mem_req_addr_o    (req_addr_o),
+      .mem_req_valid_o   (i_mem_req.valid             ),
+      .mem_req_addr_o    (i_mem_req.addr              ),
+      .mem_req_wr_o      (i_mem_req.wr                ),
+      .mem_req_wr_data_o (i_mem_req.data              ),
 
-      .mem_req_wr_o      (req_wr_o),
-      .mem_req_wr_data_o (req_wr_data_o),
-
-      .mem_res_valid_i   (res_valid_i),
-      .mem_res_addr_i    (res_addr_i),
-      .mem_res_data_i    (res_data_i)
+      .mem_res_valid_i   (i_mem_res.valid             ),
+      .mem_res_addr_i    (i_mem_res.addr              ),
+      .mem_res_data_i    (i_mem_res.data              )
     );
 
-    decode decode_stage
+    decode #() decode_stage
     (
       .clk_i                (clk_i),
       .rst_ni               (rst_ni),
@@ -72,13 +74,74 @@ module astuto
       .dec_instr_o(instr_dec_ex)
     );
 
-    execute execute_stage (
-      .clk_i,
-      .rst_ni,
+    execute #() execute_stage (
+      .clk_i        (clk_i),
+      .rst_ni       (rst_ni),
       .dec_instr_i  (instr_dec_ex),
       .flush_i      (flush),
       .instr_o      (instr_ex_wb)
     );
+
+    memory #() memory_stage (
+        .clk_i (clk_i),
+        .rst_ni(rst_ni),
+
+        .valid_i(),
+        .word_access_i(),
+        .addr_i(),
+
+        .wr_en_i(),
+        .wr_data_i(),
+
+        .rd_valid_o(),
+        .rd_data_o(),
+
+        .mem_req_valid_o   (d_mem_req.valid),
+        .mem_req_addr_o    (d_mem_req.addr ),
+        .mem_req_wr_o      (d_mem_req.wr   ),
+        .mem_req_wr_data_o (d_mem_req.data ),
+
+        .mem_res_valid_i   (d_mem_res.valid),
+        .mem_res_addr_i    (d_mem_res.addr ),
+        .mem_res_data_i    (d_mem_res.data )
+    );
+
+    always_comb begin: mem_req_logic
+        req_valid_o   = '0;
+        req_addr_o    = '0;
+        req_wr_o      = '0;
+        req_wr_data_o = '0;
+
+        unique case ({i_mem_req.valid, d_mem_req.valid})
+            2'b10: begin // Only i_mem_req valid
+                req_valid_o   = i_mem_req.valid;
+                req_addr_o    = i_mem_req.addr;
+                req_wr_o      = i_mem_req.wr;
+                req_wr_data_o = i_mem_req.wr_data;
+            end
+
+            2'b01: begin // Only d_mem_req valid
+                req_valid_o   = d_mem_req.valid;
+                req_addr_o    = d_mem_req.addr;
+                req_wr_o      = d_mem_req.wr;
+                req_wr_data_o = d_mem_req.wr_data;
+            end
+
+            2'b11: begin // Both valid (priority to d_mem_req)
+                req_valid_o   = d_mem_req.valid;
+                req_addr_o    = d_mem_req.addr;
+                req_wr_o      = d_mem_req.wr;
+                req_wr_data_o = d_mem_req.wr_data;
+            end
+
+            default: begin // Neither valid
+                req_valid_o   = '0;
+                req_addr_o    = '0;
+                req_wr_o      = '0;
+                req_wr_data_o = '0;
+            end
+        endcase
+    end
 
 
 

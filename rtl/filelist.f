@@ -9,6 +9,7 @@ alu.sv
 astuto.sv
 soc.sv
 execute.sv
+memory.sv
 main_memory.sv
 mem_latency.sv
 writeback.sv
