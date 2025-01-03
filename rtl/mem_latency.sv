@@ -44,7 +44,7 @@ module mem_latency
         end
         else req_lat_queue_n[MEM_IN_LAT-1].valid = 1'b0;
 
-        for(int i = MEM_IN_LAT-2; i > 0; i--) begin
+        for(int i = MEM_IN_LAT-1; i > 0; i--) begin
             if(req_lat_queue_r[i].valid) begin
                 req_lat_queue_n[i-1] = req_lat_queue_r[i];
             end
@@ -67,7 +67,7 @@ module mem_latency
         end
         else res_lat_queue_n[MEM_OUT_LAT-1].valid = 1'b0;
 
-        for(int i = MEM_OUT_LAT-2; i > 0; i--) begin
+        for(int i = MEM_OUT_LAT-1; i > 0; i--) begin
             if(res_lat_queue_r[i].valid) begin
                 res_lat_queue_n[i-1] = res_lat_queue_r[i];
             end

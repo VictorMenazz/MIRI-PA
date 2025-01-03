@@ -19,7 +19,7 @@ module main_memory
     output var logic [MEM_LINE_ADDR_W-1:0] res_addr_o,   // Addres output
     output var logic [MEM_LINE_W-1:0]      res_data_o    // Data output for reading from registers
 );
-    // Define a 32-bit addressable array of 4096 memory positions
+    // Define a 32-bit addressable array of 524288 memory positions
     // Each address is 32 bits wide
     logic [MEM_LINE_W-1:0] data [MEM_SIZE_LINES];
 
