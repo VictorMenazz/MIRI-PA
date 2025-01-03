@@ -1,28 +1,29 @@
 [*]
 [*] GTKWave Analyzer v3.3.86 (w)1999-2017 BSI
-[*] Fri Jan  3 12:34:00 2025
+[*] Fri Jan  3 12:54:51 2025
 [*]
 [dumpfile] "/home/albert/MIRI-PA/waves.fst"
-[dumpfile_mtime] "Fri Jan  3 12:33:37 2025"
-[dumpfile_size] 7026
+[dumpfile_mtime] "Fri Jan  3 12:52:41 2025"
+[dumpfile_size] 7125
 [savefile] "/home/albert/MIRI-PA/Complete.gtkw"
 [timestart] 0
 [size] 1920 1057
-[pos] -2007 -87
-*-8.340532 210 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[pos] -2059 -139
+*-12.168302 0 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
 [treeopen] tb_top.
 [treeopen] tb_top.dut.
-[treeopen] tb_top.dut.i_astuto_core.
 [treeopen] tb_top.dut.i_astuto_core.decode_stage.
 [treeopen] tb_top.dut.i_astuto_core.execute_stage.
 [treeopen] tb_top.dut.i_astuto_core.fetch_stage.
+[treeopen] tb_top.dut.i_main_memory.
+[treeopen] tb_top.dut.i_main_memory.i_mem_latency.
+[treeopen] tb_top.dut.i_main_memory.i_mem_latency.response_queue_logic.
 [sst_width] 252
 [signals_width] 258
 [sst_expanded] 1
-[sst_vpaned_height] 318
+[sst_vpaned_height] 437
 @28
 tb_top.dut.i_astuto_core.fetch_stage.clk_i
-@29
 tb_top.rst_n
 @800200
 -Fetch
@@ -195,5 +196,24 @@ tb_top.dut.i_astuto_core.execute_stage.mult_i.result_val_o
 tb_top.dut.i_astuto_core.execute_stage.mult_i.result_o[31:0]
 @1401200
 -Alu|Mult
+@800201
+-Memory
+@201
+-Request
+@23
+tb_top.dut.i_main_memory.i_mem_latency.req_lat_queue_n[0].addr[15:0]
+tb_top.dut.i_main_memory.i_mem_latency.req_lat_queue_n[0].data[127:0]
+@29
+tb_top.dut.i_main_memory.i_mem_latency.req_lat_queue_n[0].valid
+tb_top.dut.i_main_memory.i_mem_latency.req_lat_queue_n[0].wr
+@201
+-Response
+@23
+tb_top.dut.i_main_memory.i_mem_latency.res_lat_queue_n[0].addr[15:0]
+tb_top.dut.i_main_memory.i_mem_latency.res_lat_queue_n[0].data[127:0]
+@29
+tb_top.dut.i_main_memory.i_mem_latency.res_lat_queue_n[0].valid
+@1000201
+-Memory
 [pattern_trace] 1
 [pattern_trace] 0
