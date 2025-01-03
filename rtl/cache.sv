@@ -94,6 +94,9 @@ module cache
                 end
             end
         end
+        else begin
+            rd_addr_o = rd_mem_addr_i;
+        end
     end
 
     // Write Operation
