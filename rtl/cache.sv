@@ -27,24 +27,25 @@ module cache
     );
 
     // Local parameters for address decoding
-    localparam SET_INDEX_W = $clog2(SETS);                   // Bits for set index
-    localparam OFFSET_W    = $clog2(CACHE_LINE_BYTES);       // Bits for offset within a cache line
-    localparam TAG_W       = PADDR_W - INDEX_W - OFFSET_W;   // Bits for tag
+    localparam SET_INDEX_W     = $clog2(SETS);                   // Bits for set index
+    localparam OFFSET_W        = $clog2(CACHE_LINE_BYTES);       // Bits for offset within a cache line
+    localparam TAG_W           = PADDR_W - INDEX_W - OFFSET_W;   // Bits for tag
+    localparam SAFE_CLOG2_WAYS = (WAYS > 1) ? $clog2(WAYS) : 1;
 
     cache_line_t [WAYS-1:0][SETS-1:0] cache_mem_r, cache_mem_n;
 
     // Internal variables
-    logic [TAG_W-1:0]                  tag;
-    logic [SET_INDEX_W-1:0]            set_idx;
-    logic [OFFSET_W-1:0]               offset;
-    logic [SETS-1:0][$clog2(WAYS)-1:0] set_evict_way; // Way selected by PLRU
-    logic [WAYS-1:0]                   access_way; // One-hot access signal for PLRU update
+    logic [TAG_W-1:0]                     tag;
+    logic [SET_INDEX_W-1:0]               set_idx;
+    logic [OFFSET_W-1:0]                  offset;
+    logic [SETS-1:0][SAFE_CLOG2_WAYS-1:0] set_evict_way; // Way selected by PLRU
+    logic [WAYS-1:0]                      access_way; // One-hot access signal for PLRU update
 
     logic rd_hit;
     logic wr_hit;
 
     // Split the input address into tag, index, and offset
-    assign tag     = rd_mem_addr_i[PADDR_W-1 -: TAG_W]; //esto tira un "out of range 19:6 outside 15:0"
+    assign tag     = rd_mem_addr_i[PADDR_W-5 -: TAG_W]; //esto tira un "out of range 19:6 outside 15:0"
     assign set_idx = rd_mem_addr_i[OFFSET_W +: SET_INDEX_W];
     assign offset  = rd_mem_addr_i[OFFSET_W-1:0];
 
