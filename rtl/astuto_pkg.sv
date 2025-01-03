@@ -13,6 +13,7 @@ package astuto_pkg;
     parameter int unsigned PADDR_W = 20;
     parameter int unsigned GL_ENTRIES = 8;
     parameter int unsigned TRANS_ID_BITS = $clog2(GL_ENTRIES);
+    parameter int unsigned NUM_COMPLETION_PORTS = 3;
 
     /* Main Memory */
     parameter int unsigned BYTE = 8;
@@ -116,6 +117,12 @@ package astuto_pkg;
                              // address of LD/ST fault
          logic        valid;
     } exception_t;
+
+    typedef enum {
+        GIQ,    // General Issue (ALU)  0
+        SIQ,    // Special Issue (MULT) 1
+        MIQ     // Memory  Issue        2
+    } completion_ports;
 
     typedef struct packed {
         logic [MEM_LINE_ADDR_W-1:0] pc;

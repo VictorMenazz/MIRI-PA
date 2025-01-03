@@ -11,7 +11,8 @@ module execute
         input var  instr_t          dec_instr_i,
         input wire logic            flush_i,
 
-        output var instr_t          instr_o
+        output var instr_t          instr_o,
+        output var instr_t          instr_mul_o
     );
 
     logic [RV32-1:0] result, result_mult;
@@ -46,8 +47,10 @@ module execute
             instr_o <= dec_instr_i;
             instr_o.branch_val    <= branch;
             instr_o.branch_target <= branch_target;
-            instr_o.rd_data       <= (dec_instr_i.fu == MULT && dec_instr_i.op == MUL) ? result_mult : result;
-            instr_o.completed     <= (dec_instr_i.fu == MULT && dec_instr_i.op == MUL) ? result_mult_val : (dec_instr_i.fu == ALU || dec_instr_i.fu == CTRL_FLOW);
+            instr_o.rd_data       <= result;
+            instr_o.completed     <= (dec_instr_i.fu == ALU || dec_instr_i.fu == CTRL_FLOW);
+            instr_mul_o.rd_data   <= result_mult;
+            instr_mul_o.completed <= result_mult_val;
         end
     end
 endmodule

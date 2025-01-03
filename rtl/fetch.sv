@@ -14,6 +14,7 @@ module fetch
         input wire logic [MEM_LINE_ADDR_W-1:0] branch_target_i,
 
         input wire exception_t                 exception_i,
+        input wire logic                       rob_full_i,
         output var logic                       flush_o,
 
         output var [RV32-1:0]                  instruction_o,     // Instruction from memory
@@ -98,7 +99,7 @@ module fetch
         end else if (exception_i.valid) begin
             pc_d = EXCEPTION_PC;
             flush_o = 1'b1;
-        end else if (~cache_hit)
+        end else if (~cache_hit || rob_full_i)
             pc_d = pc_q;
         else
             pc_d = pc_q + 32'd4;

@@ -8,6 +8,7 @@ module decoder
     #() (
         input wire logic [RV32-1:0] fetch_instruction_i,
         input wire logic [PC_W-1:0] fetch_pc_i,
+        input wire logic [TRANS_ID_BITS-1:0] trans_id_i,
 
         output var instr_t          dec_instr_o
     );
@@ -23,6 +24,7 @@ module decoder
 	    dec_instr = '{pc: fetch_pc_i,
                       op: ADD,
                       fu: NOP,
+                      trans_id: trans_id_i,
                       ex: '{default: '0},
                       default: 'b0
                      };

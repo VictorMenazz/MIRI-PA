@@ -16,6 +16,8 @@ module decode
         input wire logic [NUM_REGS_W-1:0] wr_rd_i,
         input wire logic [REG_W-1:0]      wr_rd_data_i,
         input wire logic                  flush_i,
+        input wire logic [TRANS_ID_BITS-1:0] trans_id_i,
+        input wire logic                  rob_full_i,
 
         output var instr_t                dec_instr_o
     );
@@ -27,6 +29,7 @@ module decode
     (
       .fetch_instruction_i  (fetch_instruction_i),
       .fetch_pc_i           (fetch_pc_i),
+      .trans_id_i           (trans_id_i),
       .dec_instr_o          (dec_instr)
     );
 
@@ -58,9 +61,12 @@ module decode
                              default: 'b0
                             };
         end else begin
-	        dec_instr_o          <= dec_instr;
-            dec_instr_o.rs1_data <= rs1;
-            dec_instr_o.rs2_data <= rs2;
+            if (~rob_full_i) begin
+                dec_instr_o          <= dec_instr;
+                dec_instr_o.trans_id <= trans_id_i;
+                dec_instr_o.rs1_data <= rs1;
+                dec_instr_o.rs2_data <= rs2;
+            end
         end
     end
 

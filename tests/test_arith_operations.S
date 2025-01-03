@@ -5,9 +5,9 @@
 
 main:
 
-        li   t0, 83
-        add  t0, t0, t0
-	mul  t0, t0, t0
+        li   t1, 83
+        add  t1, t1, t1
+	mul  t1, t1, t1
 
 end:
-        j end
+        j main

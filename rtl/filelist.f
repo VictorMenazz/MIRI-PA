@@ -16,6 +16,7 @@ writeback.sv
 cache.sv
 plru.sv
 mult.sv
+rob.sv
 
 ../verif/tb_top.sv
 //../verif/verif.cpp

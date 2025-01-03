@@ -19,30 +19,33 @@ module astuto
     );
 
 
-    instr_t instr_dec_ex, instr_ex_wb;
+    instr_t instr_dec_ex, instr_ex_wb, instr_ex_mul_wb;
+    instr_t [NUM_COMPLETION_PORTS-1:0] completion_queues; // Completion ports
 
-    logic [RV32-1:0] result_ex_fetch;
+    logic rob_wr_completed, branch_val, rob_full, sb_valid;
+    logic [5:0] rob_wb_rd;
+    logic [RV32-1:0] rob_wb_rd_data;
+    logic [TRANS_ID_BITS-1:0] trans_id_rob_dec, sb_trans_id;
+    exception_t rob_exception;
+
     logic [RV32-1:0] instruction_fetch_decode;
-    logic [MEM_LINE_ADDR_W-1:0] instruction_pc_fetch_decode;
-    logic instruction_val_fetch_decode;
-    logic            branch_val_ex_fetch;
-    logic            jal_val_ex_fetch;
-    logic [MEM_LINE_ADDR_W-1:0] npc;
-    logic                       npc_val, flush;
+    logic [MEM_LINE_ADDR_W-1:0] instruction_pc_fetch_decode, branch_target;
+    logic instruction_val_fetch_decode, flush;
 
     //internal signals for memory request and response
     mem_req_t  i_mem_req, d_mem_req;
-    mem_res_t  i_mem_res, d_mem_req;
+    mem_res_t  i_mem_res, d_mem_res;
 
     fetch #() fetch_stage
     (
       .clk_i             (clk_i                       ),
       .rst_ni            (rst_ni                      ),
 
-      .branch_target_i   (instr_ex_wb.branch_target   ), // if its a JAL the target is already encoded
-      .branch_valid_i    (instr_ex_wb.branch_val      ),    // 1 if branch or JAL
+      .branch_target_i   (branch_target               ), // if its a JAL the target is already encoded
+      .branch_valid_i    (branch_val                  ), // 1 if branch or JAL
 
-      .exception_i       (instr_ex_wb.ex              ),
+      .exception_i       (rob_exception               ),
+      .rob_full_i        (rob_full                    ),
       .flush_o           (flush                       ),
 
       .instruction_o     (instruction_fetch_decode    ),    // intruction form the Icache
@@ -66,10 +69,12 @@ module astuto
       .fetch_instruction_i  (instruction_fetch_decode),
       .fetch_pc_i           (instruction_pc_fetch_decode),
       .fetch_pc_valid_i     (instruction_val_fetch_decode),
-      .wr_rd_valid_i        (instr_ex_wb.completed),
-      .wr_rd_i              (instr_ex_wb.rd),
-      .wr_rd_data_i         (instr_ex_wb.rd_data),
+      .wr_rd_valid_i        (rob_wr_completed),
+      .wr_rd_i              (rob_wb_rd),
+      .wr_rd_data_i         (rob_wb_rd_data),
       .flush_i              (flush),
+      .trans_id_i           (trans_id_rob_dec),
+      .rob_full_i           (rob_full),
 
       .dec_instr_o(instr_dec_ex)
     );
@@ -79,7 +84,8 @@ module astuto
       .rst_ni       (rst_ni),
       .dec_instr_i  (instr_dec_ex),
       .flush_i      (flush),
-      .instr_o      (instr_ex_wb)
+      .instr_o      (instr_ex_wb),
+      .instr_mul_o  (instr_ex_mul_wb)
     );
 
     memory #() memory_stage (
@@ -107,31 +113,43 @@ module astuto
     );
 
     always_comb begin: mem_req_logic
-        req_valid_o   = '0;
-        req_addr_o    = '0;
-        req_wr_o      = '0;
-        req_wr_data_o = '0;
+        if (res_addr_i == i_mem_req.addr) begin
+            i_mem_res.valid = res_valid_i;
+            i_mem_res.addr  = res_addr_i;
+            i_mem_res.data  = res_data_i;
+        end else if (res_addr_i == d_mem_req.addr) begin
+            d_mem_res.valid = res_valid_i;
+            d_mem_res.addr  = res_addr_i;
+            d_mem_res.data  = res_data_i;
+        end else begin
+            i_mem_res.valid = '0;
+            i_mem_res.addr  = '0;
+            i_mem_res.data  = '0;
+            d_mem_res.valid = '0;
+            d_mem_res.addr  = '0;
+            d_mem_res.data  = '0;
+        end
 
         unique case ({i_mem_req.valid, d_mem_req.valid})
             2'b10: begin // Only i_mem_req valid
                 req_valid_o   = i_mem_req.valid;
                 req_addr_o    = i_mem_req.addr;
                 req_wr_o      = i_mem_req.wr;
-                req_wr_data_o = i_mem_req.wr_data;
+                req_wr_data_o = i_mem_req.data;
             end
 
             2'b01: begin // Only d_mem_req valid
                 req_valid_o   = d_mem_req.valid;
                 req_addr_o    = d_mem_req.addr;
                 req_wr_o      = d_mem_req.wr;
-                req_wr_data_o = d_mem_req.wr_data;
+                req_wr_data_o = d_mem_req.data;
             end
 
             2'b11: begin // Both valid (priority to d_mem_req)
                 req_valid_o   = d_mem_req.valid;
                 req_addr_o    = d_mem_req.addr;
                 req_wr_o      = d_mem_req.wr;
-                req_wr_data_o = d_mem_req.wr_data;
+                req_wr_data_o = d_mem_req.data;
             end
 
             default: begin // Neither valid
@@ -143,6 +161,36 @@ module astuto
         endcase
     end
 
+    assign completion_queues[GIQ] = instr_ex_wb;
+    assign completion_queues[MIQ] = '{op: ADD,
+                                      fu: NOP,
+                                      ex: '{default: '0},
+                                      default: 'b0
+                                     };
+    assign completion_queues[SIQ] = instr_ex_mul_wb;
+
+    rob rob_i (
+      .clk_i,
+      .rst_ni,
+
+      .instruction_i   (instr_dec_ex),
+      .iq_i            (completion_queues),
+
+      .trans_id_o      (trans_id_rob_dec),
+      .full_o          (rob_full),
+
+      .sb_valid_o      (sb_valid),
+      .sb_trans_id_o   (sb_trans_id),
+
+      .wr_rd_valid_o   (rob_wr_completed),
+      .wr_rd_o         (rob_wb_rd),
+      .wr_rd_data_o    (rob_wb_rd_data),
+
+      .branch_valid_o  (branch_val),
+      .branch_target_o (branch_target),
+
+      .exception_o     (rob_exception)
+    );
 
 
 
