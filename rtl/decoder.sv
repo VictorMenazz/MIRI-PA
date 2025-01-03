@@ -115,7 +115,7 @@ module decoder
                 // invalid jump and link register -> reserved for vector encoding
                 if (instr.itype.funct3 != 3'b0) illegal_instr = 1'b1;
             end
-            default: illegal_instr = 1'b1;
+            default: illegal_instr = fetch_instruction_i != 'b0;
         endcase
 
         if (illegal_instr) begin

@@ -15,6 +15,7 @@ module decode
         input wire logic                  wr_rd_valid_i,
         input wire logic [NUM_REGS_W-1:0] wr_rd_i,
         input wire logic [REG_W-1:0]      wr_rd_data_i,
+        input wire logic                  flush_i,
 
         output var instr_t                dec_instr_o
     );
@@ -50,7 +51,7 @@ module decode
 
 
     always_ff @(posedge clk_i or negedge rst_ni) begin
-        if (~rst_ni) begin
+        if (~rst_ni || flush_i) begin
 	        dec_instr_o <= '{op: ADD,
                              fu: NOP,
                              ex: '{default: '0},

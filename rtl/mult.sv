@@ -9,6 +9,7 @@ module mult
         input wire logic            clk_i,
         input wire logic            rst_ni,
         input var instr_t           instr_i,
+        input wire logic            flush_i,
 
         output var [RV32-1:0]       result_o,
         output var                  result_val_o
@@ -20,7 +21,7 @@ module mult
 
 
     always_ff @(posedge clk_i or negedge rst_ni) begin
-        if (~rst_ni) begin
+        if (~rst_ni || flush_i) begin
             result_m1 <= 0;
             result_m2 <= 0;
             result_m3 <= 0;

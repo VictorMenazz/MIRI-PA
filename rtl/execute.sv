@@ -8,7 +8,8 @@ module execute
     #() (
         input wire logic            clk_i,
         input wire logic            rst_ni,
-        input var instr_t           dec_instr_i,
+        input var  instr_t          dec_instr_i,
+        input wire logic            flush_i,
 
         output var instr_t          instr_o
     );
@@ -28,13 +29,14 @@ module execute
       .clk_i      (clk_i),
       .rst_ni     (rst_ni),
       .instr_i    (dec_instr_i),
+      .flush_i    (flush_i),
       .result_o   (result_mult),
       .result_val_o (result_mult_val)
     );
 
 
     always_ff @(posedge clk_i or negedge rst_ni) begin
-        if (~rst_ni) begin
+        if (~rst_ni || flush_i) begin
 	        instr_o <= '{op: ADD,
                         fu: NOP,
                         ex: '{default: '0},
