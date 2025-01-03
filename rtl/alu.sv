@@ -35,7 +35,10 @@ module alu
         // Also, we do the Equal substracting a and b and cheching if Z flag == 1
         // We do not care if we add 0 to PC fot the JAL
         op_b_negate = instruction_i.op == SUB | instruction_i.op == EQ;
-        b = {instruction_i.rs2_data, 1'b0} ^ {33{op_b_negate}};
+        if (instruction_i.op == ADDI)
+            b = {instruction_i.imm, 1'b0};
+        else
+            b = {instruction_i.rs2_data, 1'b0} ^ {33{op_b_negate}};
     end
 
 

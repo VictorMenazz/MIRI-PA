@@ -39,6 +39,7 @@ module decoder
                 dec_instr.rs1_val = 1'b1;
                 dec_instr.rs2_val = 1'b1;
                 dec_instr.rd_val  = 1'b1;
+                dec_instr.valid     = 1'b1;
 
                 unique case ({instr.rtype.funct7, instr.rtype.funct3})
                     {7'b000_0000, 3'b000}: dec_instr.op = ADD;
@@ -55,7 +56,9 @@ module decoder
                 dec_instr.rd [4:0]  = instr.itype.rd;
                 dec_instr.rs1_val   = 1'b1;
                 dec_instr.rd_val    = 1'b1;
-                dec_instr.op        = ADD;  // Always an add, because we only have this instruction in this OP code, and out NOP is also and ADDI
+                dec_instr.op        = ADDI;  // Always an add, because we only have this instruction in this OP code, and out NOP is also and ADDI
+                dec_instr.imm       = {20'(fetch_instruction_i[31]),fetch_instruction_i[31:20]};
+                dec_instr.valid     = 1'b1;
                 if (|instr.itype.funct3)    // We only allow ADDI, so any other funct3 is illegal
                     illegal_instr = 1'b1;
             end
@@ -65,6 +68,7 @@ module decoder
                 dec_instr.rd [4:0]  = instr.itype.rd;
                 dec_instr.rs1_val   = 1'b1;
                 dec_instr.rd_val    = 1'b1;
+                dec_instr.valid     = 1'b1;
                 // determine load size and signed type
                 unique case (instr.itype.funct3)
                     3'b000: dec_instr.op  = LB;
@@ -78,6 +82,7 @@ module decoder
                 dec_instr.rs2[4:0]  = instr.stype.rs2;
                 dec_instr.rs1_val   = 1'b1;
                 dec_instr.rs2_val   = 1'b1;
+                dec_instr.valid     = 1'b1;
                 // determine store size
                 unique case (instr.stype.funct3)
                     3'b000: dec_instr.op  = SB;
@@ -91,6 +96,7 @@ module decoder
                 dec_instr.rs2[4:0]  = instr.stype.rs2;
                 dec_instr.rs1_val   = 1'b1;
                 dec_instr.rs2_val   = 1'b1;
+                dec_instr.valid     = 1'b1;
 
                 case (instr.stype.funct3)
                     3'b000: dec_instr.op = EQ;
@@ -105,6 +111,7 @@ module decoder
                 dec_instr.rd [4:0]  = instr.itype.rd;
                 dec_instr.rs1_val   = 1'b1;
                 dec_instr.rd_val    = 1'b1;
+                dec_instr.valid     = 1'b1;
                 // invalid jump and link register -> reserved for vector encoding
                 if (instr.itype.funct3 != 3'b0) illegal_instr = 1'b1;
             end
@@ -114,6 +121,7 @@ module decoder
         if (illegal_instr) begin
             dec_instr.ex.cause = riscv::ILLEGAL_INSTR;
             dec_instr.ex.valid = 1'b1;
+            dec_instr.valid    = 1'b0;
         end
     end
 

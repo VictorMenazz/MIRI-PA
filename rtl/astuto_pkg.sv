@@ -62,7 +62,7 @@ package astuto_pkg;
 
     // pillados de arianne, podemos definir solo los que usaremos o dejar estos
     typedef enum logic [6:0] { // basic ALU op
-                                ADD, SUB, ADDW, SUBW,
+                                ADD, SUB, ADDW, SUBW, ADDI,
                                 // logic operations
                                 XORL, ORL, ANDL,
                                 // shifts

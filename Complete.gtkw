@@ -1,22 +1,21 @@
 [*]
 [*] GTKWave Analyzer v3.3.86 (w)1999-2017 BSI
-[*] Fri Jan  3 13:29:47 2025
+[*] Fri Jan  3 15:38:38 2025
 [*]
 [dumpfile] "/home/albert/MIRI-PA/waves.fst"
-[dumpfile_mtime] "Fri Jan  3 13:29:20 2025"
-[dumpfile_size] 7195
+[dumpfile_mtime] "Fri Jan  3 15:28:23 2025"
+[dumpfile_size] 214467
 [savefile] "/home/albert/MIRI-PA/Complete.gtkw"
-[timestart] 0
+[timestart] 788
 [size] 1920 1057
-[pos] -1 -1
-*-12.168302 0 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[pos] -1929 -32
+*-9.168302 2591 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
 [treeopen] tb_top.
 [treeopen] tb_top.dut.
 [treeopen] tb_top.dut.i_astuto_core.
 [treeopen] tb_top.dut.i_astuto_core.decode_stage.
 [treeopen] tb_top.dut.i_astuto_core.execute_stage.
 [treeopen] tb_top.dut.i_astuto_core.fetch_stage.
-[treeopen] tb_top.dut.i_astuto_core.fetch_stage.i_instr_cache.
 [treeopen] tb_top.dut.i_main_memory.
 [treeopen] tb_top.dut.i_main_memory.i_mem_latency.response_queue_logic.
 [sst_width] 252
@@ -80,7 +79,7 @@ tb_top.dut.i_astuto_core.fetch_stage.i_instr_cache.wr_mem_addr_i[15:0]
 tb_top.dut.i_astuto_core.fetch_stage.i_instr_cache.wr_valid_i
 @1000200
 -I-Cache
-@c00200
+@800200
 -Decode
 @22
 tb_top.dut.i_astuto_core.decode_stage.fetch_instruction_i[31:0]
@@ -92,7 +91,7 @@ tb_top.dut.i_astuto_core.decode_stage.wr_rd_data_i[31:0]
 tb_top.dut.i_astuto_core.decode_stage.wr_rd_i[4:0]
 @28
 tb_top.dut.i_astuto_core.decode_stage.wr_rd_valid_i
-@c00200
+@800200
 -Dec_instruction
 @22
 [color] 3
@@ -146,10 +145,10 @@ tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.rs2_val
 tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.trans_id[2:0]
 [color] 3
 tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.valid
-@1401200
+@1000200
 -Dec_instruction
 -Decode
-@c00201
+@c00200
 -Regdile
 @22
 [color] 7
@@ -176,12 +175,23 @@ tb_top.dut.i_astuto_core.decode_stage.regfile_i.wr_rd_valid_i
 @22
 [color] 7
 tb_top.dut.i_astuto_core.decode_stage.regfile_i.wr_rd_data_i[31:0]
-@1401201
+@1401200
 -Regdile
-@22
-tb_top.dut.i_main_memory.req_addr_aux[16:0]
-@c00200
+@800200
 -Alu|Mult
+@22
+tb_top.dut.i_astuto_core.execute_stage.dec_instr_i.rs1_data[31:0]
+@28
+tb_top.dut.i_astuto_core.execute_stage.dec_instr_i.rs1_val
+@22
+tb_top.dut.i_astuto_core.execute_stage.dec_instr_i.rs2_data[31:0]
+@28
+tb_top.dut.i_astuto_core.execute_stage.dec_instr_i.rs2_val
+@22
+tb_top.dut.i_astuto_core.execute_stage.dec_instr_i.imm[31:0]
+tb_top.dut.i_astuto_core.execute_stage.dec_instr_i.op[6:0]
+@23
+tb_top.dut.i_astuto_core.execute_stage.dec_instr_i.fu[3:0]
 @22
 tb_top.dut.i_astuto_core.execute_stage.alu_i.a[32:0]
 tb_top.dut.i_astuto_core.execute_stage.alu_i.b[32:0]
@@ -205,7 +215,7 @@ tb_top.dut.i_astuto_core.execute_stage.mult_i.result_m4[31:0]
 tb_top.dut.i_astuto_core.execute_stage.mult_i.result_val_o
 @22
 tb_top.dut.i_astuto_core.execute_stage.mult_i.result_o[31:0]
-@1401200
+@1000200
 -Alu|Mult
 @800200
 -Memory
