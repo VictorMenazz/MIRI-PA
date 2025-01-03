@@ -62,6 +62,8 @@ module fetch
             pc_d = branch_target_i;
         else if (exception_i.valid)
             pc_d = EXCEPTION_PC;
+        else if (!hit)
+            pc_d = pc_q;
         else
             pc_d = pc_q + 32'd4;
     end
@@ -74,7 +76,7 @@ module fetch
         end
     end
 
-    assign instruction_val_o = 1'b1;
+    assign instruction_val_o = hit;
     assign instruction_pc_o  = pc_q;
 
 endmodule

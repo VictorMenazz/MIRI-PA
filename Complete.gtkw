@@ -1,14 +1,14 @@
 [*]
 [*] GTKWave Analyzer v3.3.86 (w)1999-2017 BSI
-[*] Fri Jan  3 12:27:33 2025
+[*] Fri Jan  3 12:34:00 2025
 [*]
 [dumpfile] "/home/albert/MIRI-PA/waves.fst"
-[dumpfile_mtime] "Fri Jan  3 12:21:28 2025"
-[dumpfile_size] 7154
+[dumpfile_mtime] "Fri Jan  3 12:33:37 2025"
+[dumpfile_size] 7026
 [savefile] "/home/albert/MIRI-PA/Complete.gtkw"
 [timestart] 0
 [size] 1920 1057
-[pos] -2189 -269
+[pos] -2007 -87
 *-8.340532 210 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
 [treeopen] tb_top.
 [treeopen] tb_top.dut.
@@ -22,6 +22,8 @@
 [sst_vpaned_height] 318
 @28
 tb_top.dut.i_astuto_core.fetch_stage.clk_i
+@29
+tb_top.rst_n
 @800200
 -Fetch
 @22
@@ -166,7 +168,7 @@ tb_top.dut.i_astuto_core.decode_stage.regfile_i.wr_rd_valid_i
 tb_top.dut.i_astuto_core.decode_stage.regfile_i.wr_rd_data_i[31:0]
 @1000200
 -Regdile
-@c00201
+@c00200
 -Alu|Mult
 @22
 tb_top.dut.i_astuto_core.execute_stage.alu_i.a[32:0]
@@ -191,7 +193,7 @@ tb_top.dut.i_astuto_core.execute_stage.mult_i.result_m4[31:0]
 tb_top.dut.i_astuto_core.execute_stage.mult_i.result_val_o
 @22
 tb_top.dut.i_astuto_core.execute_stage.mult_i.result_o[31:0]
-@1401201
+@1401200
 -Alu|Mult
 [pattern_trace] 1
 [pattern_trace] 0

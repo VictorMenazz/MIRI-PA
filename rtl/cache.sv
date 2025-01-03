@@ -45,7 +45,7 @@ module cache
     logic wr_hit;
 
     // Split the input address into tag, index, and offset
-    assign tag     = rd_mem_addr_i[PADDR_W-5 -: TAG_W]; //esto tira un "out of range 19:6 outside 15:0"
+    assign tag     = rd_mem_addr_i[PADDR_W-5 -: TAG_W];
     assign set_idx = rd_mem_addr_i[OFFSET_W +: SET_INDEX_W];
     assign offset  = rd_mem_addr_i[OFFSET_W-1:0];
 
