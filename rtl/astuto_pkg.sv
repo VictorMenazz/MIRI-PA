@@ -70,7 +70,7 @@ package astuto_pkg;
                                 // comparisons
                                 LTS, LTU, GES, GEU, EQ, NE,
                                 // jumps
-                                JALR,
+                                JALR, JAL,
                                 // set lower than operations
                                 SLTS, SLTU,
                                 // CSR functions

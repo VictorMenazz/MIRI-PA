@@ -117,7 +117,7 @@ module decoder
                 if (instr.itype.funct3 != 3'b0) illegal_instr = 1'b1;
             end
             // Jump and link
-            riscv::OpcodeJal: begin
+            riscv::Jal: begin
                 dec_instr.fu        = CTRL_FLOW;
                 dec_instr.op        = JAL;
                 dec_instr.rd[4:0]   = instr.utype.rd;

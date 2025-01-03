@@ -88,20 +88,6 @@ module fetch
         end
     end
 
-    always_comb begin: instruction_logic
-        instruction_o = '0;
-        // TO-DO: missaligned handler?
-        if (cache_hit) begin
-            case (pc_q[3:0])
-                4'b0000: instruction_o = cache_data[31:0];
-                4'b0100: instruction_o = cache_data[63:32];
-                4'b1000: instruction_o = cache_data[95:64];
-                4'b1100: instruction_o = cache_data[127:96];
-                default: instruction_o = '0;
-            endcase
-        end
-    end
-
 
     always_comb begin
         //maybe we have to flop the flush

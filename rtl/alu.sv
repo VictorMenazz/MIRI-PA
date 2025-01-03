@@ -57,7 +57,7 @@ module alu
         else if (instruction_i.op == JAL)
             branch_target_o = instruction_i.pc[PC_W-1:0] + instruction_i.imm;
         else
-            branch_target_o = result[PC_1:1];
+            branch_target_o = result[PC_W:1];
 
         branch_val_o    = instruction_i.op == EQ ? z_flag : (instruction_i.op == JALR || instruction_i.op == JAL);
     end
