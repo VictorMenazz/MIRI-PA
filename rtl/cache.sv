@@ -84,12 +84,20 @@ module cache
                 end
             end
         end
-        //TODO: Eviction
         else if(wr_valid_i) begin
-            for (int way = 0; way < WAYS; ++way) begin
-                if (cache_mem_r[way][set_idx].valid & cache_mem_r[way][set_idx].tag == tag) begin
-                    rd_data_o = cache_mem_r[way][set_idx].data;
-                    break;
+            if (WAYS > 1) begin
+                for (int way = 0; way < WAYS; ++way) begin
+                    if (set_evict_way[way]) begin
+                        if (cache_mem_r[way][set_idx].valid & cache_mem_r[way][set_idx].tag == tag) begin
+                            rd_data_o = cache_mem_r[way][set_idx].data;
+                            break;
+                        end
+                    end
+                end
+            end
+            else begin
+                if (cache_mem_r[0][set_idx].valid & cache_mem_r[0][set_idx].tag == tag) begin
+                    rd_data_o = cache_mem_r[0][set_idx].data;
                 end
             end
         end
@@ -117,7 +125,6 @@ module cache
                     break;
                 end
             end
-            // Eviction
             if (~wr_hit) begin
                 if (WAYS > 1) begin
                     for (int way = 0; way < WAYS; ++way) begin

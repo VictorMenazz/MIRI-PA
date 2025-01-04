@@ -14,7 +14,7 @@ module memory
     input wire logic                       word_access_i,
     input wire logic [VADDR_W-1:0]         addr_i,
 
-    input wire logic                       wr_en_i,
+    input wire logic                       wr_op_i, // It's a write operation
     input wire logic [RV32-1:0]            wr_data_i,
 
     output var logic                       rd_valid_o,
@@ -30,8 +30,10 @@ module memory
     input wire logic [MEM_LINE_W-1:0]      mem_res_data_i    // Data output for reading from registers
 );
 
-    logic cache_hit;
-    logic [CACHE_LINE_W-1:0] cache_data;
+    logic                        cache_hit;
+    logic [CACHE_LINE_W-1:0]     cache_data;
+    logic [CACHE_LINE_W-1:0]     wr_data;
+    logic [CACHE_LINE_BYTES-1:0] wr_en;
 
     // Data cache
     cache #() i_data_cache
@@ -45,13 +47,33 @@ module memory
         .rd_data_o     (cache_data     ),
 
         .wr_valid_i    (mem_res_valid_i),
-        .wr_enable_i   (mem_res_valid_i),
+        .wr_enable_i   (wr_en          ),
         .wr_mem_addr_i (mem_res_addr_i ),
         .wr_data_i     (mem_res_data_i ),
 
         .hit_o         (cache_hit      )
     );
 
+    always_comb begin: prepare_data_to_write
+        wr_data = '0;
+        wr_en   = '0;
+
+        if (valid_i) begin
+            // Calculate the byte offset within the cache line (16 bytes = 128 bits)
+            int byte_offset = addr_i[3:0];
+
+            if (word_access_i) begin
+                // Word access
+                wr_data[(byte_offset*8) +: 32] = wr_data_i;
+                wr_en[byte_offset +: 4] = 4'b1111; // Enable 4 bytes
+            end
+            else begin
+                // Byte access
+                wr_data[(byte_offset*8) +: 8] = wr_data_i[7:0];
+                wr_en[byte_offset] = 1'b1; // Enable 1 byte
+            end
+        end
+    end
 
 
 endmodule

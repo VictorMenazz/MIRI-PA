@@ -30,13 +30,14 @@ module fetch
         input wire logic [MEM_LINE_W-1:0]      mem_res_data_i    // Data output for reading from registers
     );
 
-    logic [MEM_LINE_ADDR_W-1:0] pc_q, pc_d;
-    logic [MEM_LINE_ADDR_W-1:0] addr_req_n, addr_req_r;
-    logic cache_hit;
-    logic [CACHE_LINE_W-1:0] cache_data;
+    logic [MEM_LINE_ADDR_W-1:0]  pc_q, pc_d;
+    logic [MEM_LINE_ADDR_W-1:0]  addr_req_n, addr_req_r;
+    logic                        cache_hit;
+    logic [CACHE_LINE_W-1:0]     cache_data;
+    logic [CACHE_LINE_BYTES-1:0] wr_enable;
 
-    // Internal logic to cache
-
+    // Internal logic to the cache
+    assign wr_enable = CACHE_LINE_BYTES'(mem_res_valid_i);
 
     //TLB
 
@@ -52,7 +53,7 @@ module fetch
         .rd_data_o     (cache_data     ),
 
         .wr_valid_i    (mem_res_valid_i),
-        .wr_enable_i   (mem_res_valid_i),
+        .wr_enable_i   (wr_enable      ),
         .wr_mem_addr_i (mem_res_addr_i ),
         .wr_data_i     (mem_res_data_i ),
 

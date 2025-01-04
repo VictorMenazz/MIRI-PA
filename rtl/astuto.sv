@@ -92,7 +92,7 @@ module astuto
         .word_access_i(),
         .addr_i(),
 
-        .wr_en_i(),
+        .wr_op_i(),
         .wr_data_i(),
 
         .rd_valid_o(),
