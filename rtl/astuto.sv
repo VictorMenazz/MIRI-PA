@@ -6,33 +6,35 @@
 module astuto
     import astuto_pkg::*;
     #() (
-        input wire clk_i,
-        input wire rst_ni,
-        output var logic                       req_valid_o,  // Valid request
-        output var logic [MEM_LINE_ADDR_W-1:0] req_addr_o,   // Address
-        output var logic                       req_wr_o,     // Request is a write
-        output var logic [MEM_LINE_W-1:0]      req_wr_data_o,// Data to write
+        input wire logic                       clk_i,
+        input wire logic                       rst_ni,
 
-        input wire logic                       res_valid_i,  // Valid response
-        input wire logic [MEM_LINE_ADDR_W-1:0] res_addr_i,   // Addres of the response
-        input wire logic [MEM_LINE_W-1:0]      res_data_i    // Data in from memory
+        output var logic                       req_valid_o,   // Valid request
+        output var logic                       req_i_cache_o, // 1: i_cache request, 0: data cache
+        output var logic [MEM_LINE_ADDR_W-1:0] req_addr_o,    // Address
+        output var logic                       req_wr_o,      // Request is a write
+        output var logic [MEM_LINE_W-1:0]      req_wr_data_o, // Data to write
+
+        input wire logic                       res_valid_i,   // Valid response
+        input wire logic                       res_i_cache_i, // 1: i_cache response, 0: data cache
+        input wire logic [MEM_LINE_ADDR_W-1:0] res_addr_i,    // Address of the response
+        input wire logic [MEM_LINE_W-1:0]      res_data_i     // Data in from memory
     );
 
+    instr_t                     instr_dec_ex, instr_ex_wb;
 
-    instr_t instr_dec_ex, instr_ex_wb;
-
-    logic [RV32-1:0] result_ex_fetch;
-    logic [RV32-1:0] instruction_fetch_decode;
+    logic [RV32-1:0]            result_ex_fetch;
+    logic [RV32-1:0]            instruction_fetch_decode;
     logic [MEM_LINE_ADDR_W-1:0] instruction_pc_fetch_decode;
-    logic instruction_val_fetch_decode;
-    logic            branch_val_ex_fetch;
-    logic            jal_val_ex_fetch;
+    logic                       instruction_val_fetch_decode;
+    logic                       branch_val_ex_fetch;
+    logic                       jal_val_ex_fetch;
     logic [MEM_LINE_ADDR_W-1:0] npc;
     logic                       npc_val, flush;
 
     //internal signals for memory request and response
     mem_req_t  i_mem_req, d_mem_req;
-    mem_res_t  i_mem_res, d_mem_req;
+    mem_res_t  i_mem_res, d_mem_res;
 
     fetch #() fetch_stage
     (
@@ -40,12 +42,12 @@ module astuto
       .rst_ni            (rst_ni                      ),
 
       .branch_target_i   (instr_ex_wb.branch_target   ), // if its a JAL the target is already encoded
-      .branch_valid_i    (instr_ex_wb.branch_val      ),    // 1 if branch or JAL
+      .branch_valid_i    (instr_ex_wb.branch_val      ), // 1 if branch or JAL
 
       .exception_i       (instr_ex_wb.ex              ),
       .flush_o           (flush                       ),
 
-      .instruction_o     (instruction_fetch_decode    ),    // intruction form the Icache
+      .instruction_o     (instruction_fetch_decode    ), // intruction from the Icache
       .instruction_pc_o  (instruction_pc_fetch_decode ),
       .instruction_val_o (instruction_val_fetch_decode),
 
@@ -108,6 +110,7 @@ module astuto
 
     always_comb begin: mem_req_logic
         req_valid_o   = '0;
+        req_i_cache_o = '0;
         req_addr_o    = '0;
         req_wr_o      = '0;
         req_wr_data_o = '0;
@@ -115,32 +118,54 @@ module astuto
         unique case ({i_mem_req.valid, d_mem_req.valid})
             2'b10: begin // Only i_mem_req valid
                 req_valid_o   = i_mem_req.valid;
+                req_i_cache_o = 1'b1;
                 req_addr_o    = i_mem_req.addr;
                 req_wr_o      = i_mem_req.wr;
-                req_wr_data_o = i_mem_req.wr_data;
+                req_wr_data_o = i_mem_req.data;
             end
 
             2'b01: begin // Only d_mem_req valid
                 req_valid_o   = d_mem_req.valid;
+                req_i_cache_o = 1'b0;
                 req_addr_o    = d_mem_req.addr;
                 req_wr_o      = d_mem_req.wr;
-                req_wr_data_o = d_mem_req.wr_data;
+                req_wr_data_o = d_mem_req.data;
             end
 
             2'b11: begin // Both valid (priority to d_mem_req)
                 req_valid_o   = d_mem_req.valid;
+                req_i_cache_o = 1'b0;
                 req_addr_o    = d_mem_req.addr;
                 req_wr_o      = d_mem_req.wr;
-                req_wr_data_o = d_mem_req.wr_data;
+                req_wr_data_o = d_mem_req.data;
             end
 
             default: begin // Neither valid
                 req_valid_o   = '0;
+                req_i_cache_o = '0;
                 req_addr_o    = '0;
                 req_wr_o      = '0;
                 req_wr_data_o = '0;
             end
         endcase
+    end
+
+    always_comb begin: mem_res_logic
+        i_mem_res = '0;
+        d_mem_res = '0;
+
+        if(res_valid_i) begin
+            if(res_i_cache_i) begin
+                i_mem_res.valid = res_valid_i;
+                i_mem_res.addr  = res_addr_i;
+                i_mem_res.data  = res_data_i;
+            end
+            else begin
+                d_mem_res.valid = res_valid_i;
+                d_mem_res.addr  = res_addr_i;
+                d_mem_res.data  = res_data_i;
+            end
+        end
     end
 
 

@@ -11,11 +11,13 @@ module soc
     );
 
     logic                       req_valid;
+    logic                       req_i_cache;
     logic [MEM_LINE_ADDR_W-1:0] req_addr;
     logic                       req_wr;
     logic [MEM_LINE_W-1:0]      req_wr_data;
 
     logic                       res_valid;
+    logic                       res_i_cache;
     logic [MEM_LINE_ADDR_W-1:0] res_addr;
     logic [MEM_LINE_W-1:0]      res_data;
 
@@ -25,11 +27,13 @@ module soc
         .rst_ni        (rst_ni     ),
 
         .req_valid_o   (req_valid  ),
+        .req_i_cache_o (req_i_cache),
         .req_addr_o    (req_addr   ),
         .req_wr_o      (req_wr     ),
         .req_wr_data_o (req_wr_data),
 
         .res_valid_i   (res_valid  ),
+        .res_i_cache_i (res_i_cache),
         .res_addr_i    (res_addr   ),
         .res_data_i    (res_data   )
     );
@@ -40,11 +44,13 @@ module soc
         .rst_ni        (rst_ni     ),
 
         .req_valid_i   (req_valid  ),
+        .req_i_cache_i (req_i_cache),
         .req_addr_i    (req_addr   ),
         .req_wr_i      (req_wr     ),
         .req_wr_data_i (req_wr_data),
 
         .res_valid_o   (res_valid  ),
+        .res_i_cache_o (res_i_cache),
         .res_addr_o    (res_addr   ),
         .res_data_o    (res_data   )
     );
