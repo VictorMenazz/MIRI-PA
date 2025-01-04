@@ -33,7 +33,13 @@ module memory
     logic                        cache_hit;
     logic [CACHE_LINE_W-1:0]     cache_data;
     logic [CACHE_LINE_W-1:0]     wr_data;
-    logic [CACHE_LINE_BYTES-1:0] wr_en;
+    logic [CACHE_LINE_BYTES-1:0] wr_en_st;
+    logic [CACHE_LINE_BYTES-1:0] wr_enable;
+    logic [3:0]                  byte_offset;
+
+    // Internal logic to the cache
+    assign wr_enable = CACHE_LINE_BYTES'(mem_res_valid_i);
+    assign byte_offset = addr_i[3:0];
 
     // Data cache
     cache #() i_data_cache
@@ -47,7 +53,7 @@ module memory
         .rd_data_o     (cache_data     ),
 
         .wr_valid_i    (mem_res_valid_i),
-        .wr_enable_i   (wr_en          ),
+        .wr_enable_i   (wr_enable      ),
         .wr_mem_addr_i (mem_res_addr_i ),
         .wr_data_i     (mem_res_data_i ),
 
@@ -55,22 +61,19 @@ module memory
     );
 
     always_comb begin: prepare_data_to_write
-        wr_data = '0;
-        wr_en   = '0;
+        wr_data  = '0;
+        wr_en_st = '0;
 
         if (valid_i) begin
-            // Calculate the byte offset within the cache line (16 bytes = 128 bits)
-            int byte_offset = addr_i[3:0];
-
             if (word_access_i) begin
                 // Word access
                 wr_data[(byte_offset*8) +: 32] = wr_data_i;
-                wr_en[byte_offset +: 4] = 4'b1111; // Enable 4 bytes
+                wr_en_st[byte_offset +: 4] = 4'b1111; // Enable 4 bytes
             end
             else begin
                 // Byte access
                 wr_data[(byte_offset*8) +: 8] = wr_data_i[7:0];
-                wr_en[byte_offset] = 1'b1; // Enable 1 byte
+                wr_en_st[byte_offset] = 1'b1; // Enable 1 byte
             end
         end
     end

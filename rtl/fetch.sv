@@ -11,27 +11,27 @@ module fetch
         input wire logic                       rst_ni,
 
         input wire logic                       branch_valid_i,
-        input wire logic [MEM_LINE_ADDR_W-1:0] branch_target_i,
+        input wire logic [RV32-1:0]            branch_target_i,
 
         input wire exception_t                 exception_i,
         output var logic                       flush_o,
 
         output var [RV32-1:0]                  instruction_o,     // Instruction from memory
-        output var [MEM_LINE_ADDR_W-1:0]       instruction_pc_o,  // Instruction pc
+        output var [RV32-1:0]                  instruction_pc_o,  // Instruction pc
         output var logic                       instruction_val_o, // Valid instruction
 
         output var logic                       mem_req_valid_o,   // Valid request
-        output var logic [MEM_LINE_ADDR_W-1:0] mem_req_addr_o,    // Address input (for selecting registers)
+        output var logic [RV32-1:0]            mem_req_addr_o,    // Address input (for selecting registers)
         output var logic                       mem_req_wr_o,      // Request is a write
         output var logic [MEM_LINE_W-1:0]      mem_req_wr_data_o, // Data input for writing to registers
 
         input wire logic                       mem_res_valid_i,  // Valid response
-        input wire logic [MEM_LINE_ADDR_W-1:0] mem_res_addr_i,   // Addres output
+        input wire logic [RV32-1:0]            mem_res_addr_i,   // Addres output
         input wire logic [MEM_LINE_W-1:0]      mem_res_data_i    // Data output for reading from registers
     );
 
-    logic [MEM_LINE_ADDR_W-1:0]  pc_q, pc_d;
-    logic [MEM_LINE_ADDR_W-1:0]  addr_req_n, addr_req_r;
+    logic [RV32-1:0]  pc_q, pc_d;
+    logic [RV32-1:0]  addr_req_n, addr_req_r;
     logic                        cache_hit;
     logic [CACHE_LINE_W-1:0]     cache_data;
     logic [CACHE_LINE_BYTES-1:0] wr_enable;
@@ -39,7 +39,51 @@ module fetch
     // Internal logic to the cache
     assign wr_enable = CACHE_LINE_BYTES'(mem_res_valid_i);
 
-    //TLB
+    //Instruction TLB
+    // TLB parameters and wires
+    localparam int SETS = 4;             // Number of sets
+    localparam int WAYS = 4;              // Associativity
+    localparam int TLB_TAG_W = 20;        // VPN size
+    localparam int TLB_PPN_W = 8;         // PPN size
+
+    // Internal signals
+    logic [PADDR_W-1:0]               tag;
+    logic [PAGE_SIZE_W-1:0]           page_offset;
+    logic [(PADDR_W-PAGE_SIZE_W)-1:0] paddr_tlb;
+    logic [PADDR_W-1:0]               paddr;
+    logic                             tlb_hit;
+    logic                             page_fault;
+
+    // Split virtual address into VPN and offset
+    assign tag         = pc_q[31:12];
+    assign page_offset = pc_q[11:0];
+
+    // Instruction TLB instantiation
+    cache #(
+        .CACHE_LINE (TLB_PPN_W),  // Store only PPN (8 bits)
+        .SETS       (SETS     ),
+        .WAYS       (WAYS     )
+    ) itlb (
+        .clk_i         (clk_i    ),
+        .rst_ni        (rst_ni   ),
+
+        .rd_valid_i    (1'b1     ), // Always trying to read on fetch
+        .rd_mem_addr_i (tag      ), // VPN as tag
+        .rd_addr_o     (         ), // Not needed for instruction TLB
+        .rd_data_o     (paddr_tlb), // Physical page number output
+        .wr_valid_i    (1'b0     ), // No writes in fetch stage (handled on miss)
+        .wr_enable_i   ('0       ),
+        .wr_mem_addr_i ('0       ),
+        .wr_data_i     ('0       ),
+        .hit_o         (tlb_hit  )  // TLB hit signal
+    );
+
+    // Generate physical address and detect faults
+    assign paddr      = tlb_hit ? {paddr_tlb, page_offset} : '0;
+    assign page_fault = ~tlb_hit; // Miss indicates a page fault
+
+    // TODO: depending on mode (user, root) take paddr or directly pc
+    // so we need to change the width of the pc
 
     // Instruction cache
     cache #() i_instr_cache
@@ -49,7 +93,7 @@ module fetch
 
         .rd_valid_i    ('b1            ),
         .rd_mem_addr_i (pc_q           ),
-        .rd_addr_o     (               ),
+        .rd_addr_o     (               ), // Not needed for instruction cache
         .rd_data_o     (cache_data     ),
 
         .wr_valid_i    (mem_res_valid_i),
@@ -96,7 +140,7 @@ module fetch
         if (branch_valid_i) begin// branch_target already has pc+branch or direct_jump depending if its BRANCH or JAL
             pc_d = branch_target_i;
             flush_o = 1'b1;
-        end else if (exception_i.valid) begin
+        end else if (exception_i.valid | ~tlb_hit) begin
             pc_d = EXCEPTION_PC;
             flush_o = 1'b1;
         end else if (~cache_hit)

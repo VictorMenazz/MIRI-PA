@@ -15,6 +15,7 @@ mem_latency.sv
 writeback.sv
 cache.sv
 plru.sv
+ptw.sv
 mult.sv
 
 ../verif/tb_top.sv

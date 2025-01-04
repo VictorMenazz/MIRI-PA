@@ -13,6 +13,8 @@ package astuto_pkg;
     parameter int unsigned PADDR_W = 20;
     parameter int unsigned GL_ENTRIES = 8;
     parameter int unsigned TRANS_ID_BITS = $clog2(GL_ENTRIES);
+    parameter int unsigned PAGE_SIZE = 4096; // 4KB
+    parameter int unsigned PAGE_SIZE_W = $clog2(PAGE_SIZE);
 
     /* Main Memory */
     parameter int unsigned BYTE = 8;
