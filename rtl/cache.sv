@@ -35,9 +35,9 @@ module cache
     cache_line_t [WAYS-1:0][SETS-1:0] cache_mem_r, cache_mem_n;
 
     // Internal variables
-    logic [TAG_W-1:0]                     tag;
-    logic [SET_INDEX_W-1:0]               set_idx;
-    logic [OFFSET_W-1:0]                  offset;
+    logic [TAG_W-1:0]                     tag_rd, tag_wr;
+    logic [SET_INDEX_W-1:0]               set_idx_rd, set_idx_wr;
+    logic [OFFSET_W-1:0]                  offset_rd, offset_wr;
     logic [SETS-1:0][SAFE_CLOG2_WAYS-1:0] set_evict_way; // Way selected by PLRU
     logic [WAYS-1:0]                      access_way; // One-hot access signal for PLRU update
 
@@ -45,9 +45,12 @@ module cache
     logic wr_hit;
 
     // Split the input address into tag, index, and offset
-    assign tag     = rd_mem_addr_i[OFFSET_W +: TAG_W];
-    assign set_idx = rd_mem_addr_i[OFFSET_W +: SET_INDEX_W];
-    assign offset  = rd_mem_addr_i[OFFSET_W-1:0];
+    assign tag_rd     = rd_mem_addr_i[OFFSET_W +: TAG_W];
+    assign set_idx_rd = rd_mem_addr_i[OFFSET_W +: SET_INDEX_W];
+    assign offset_rd  = rd_mem_addr_i[OFFSET_W-1:0];
+    assign tag_wr     = wr_mem_addr_i[OFFSET_W +: TAG_W];
+    assign set_idx_wr = wr_mem_addr_i[OFFSET_W +: SET_INDEX_W];
+    assign offset_wr  = wr_mem_addr_i[OFFSET_W-1:0];
 
     // Generate block to instantiate PLRU modules for each set
     genvar i;
@@ -57,10 +60,10 @@ module cache
                 plru #(
                     .WAYS(WAYS)
                 ) i_plru (
-                    .clk_i        ( clk_i                            ),
-                    .rst_ni       ( rst_ni                           ),
-                    .access_way_i ( (set_idx == i) ? access_way : '0 ),  // Only update the accessed set
-                    .lru_way_o    ( set_evict_way[i]                 )
+                    .clk_i        ( clk_i                                                     ),
+                    .rst_ni       ( rst_ni                                                    ),
+                    .access_way_i ( (set_idx_rd == i) || (set_idx_wr == i ) ? access_way : '0 ),  // Only update the accessed set //maybe this is wrong
+                    .lru_way_o    ( set_evict_way[i]                                          )
                 );
             end
         end
@@ -77,8 +80,8 @@ module cache
 
         if (rd_valid_i) begin
             for (int way = 0; way < WAYS; ++way) begin
-                if (cache_mem_r[way][set_idx].valid & cache_mem_r[way][set_idx].tag == tag) begin
-                    rd_data_o = cache_mem_r[way][set_idx].data;
+                if (cache_mem_r[way][set_idx_rd].valid & cache_mem_r[way][set_idx_rd].tag == tag_rd) begin
+                    rd_data_o = cache_mem_r[way][set_idx_rd].data;
                     rd_hit    = 1'b1;
                     break;
                 end
@@ -87,8 +90,8 @@ module cache
         //TODO: Eviction
         else if(wr_valid_i) begin
             for (int way = 0; way < WAYS; ++way) begin
-                if (cache_mem_r[way][set_idx].valid & cache_mem_r[way][set_idx].tag == tag) begin
-                    rd_data_o = cache_mem_r[way][set_idx].data;
+                if (cache_mem_r[way][set_idx_wr].valid & cache_mem_r[way][set_idx_wr].tag == tag_wr) begin
+                    rd_data_o = cache_mem_r[way][set_idx_wr].data;
                     break;
                 end
             end
@@ -105,12 +108,12 @@ module cache
         if (wr_valid_i) begin
             // Write to the cache if valid
             for (int way = 0; way < WAYS; ++way) begin
-                if (cache_mem_r[way][set_idx].valid | cache_mem_r[way][set_idx].tag == tag) begin
-                    cache_mem_n[way][set_idx].dirty = 1'b1;
+                if (cache_mem_r[way][set_idx_wr].valid | cache_mem_r[way][set_idx_wr].tag == tag_wr) begin
+                    cache_mem_n[way][set_idx_wr].dirty = 1'b1;
                     // Write data based on wr_enable_i
                     for (int i = 0; i < CACHE_LINE_BYTES; i++) begin
                         if (wr_enable_i[i]) begin
-                            cache_mem_n[way][set_idx].data[(i * 8) +: 8] = wr_data_i[(i * 8) +: 8];
+                            cache_mem_n[way][set_idx_wr].data[(i * 8) +: 8] = wr_data_i[(i * 8) +: 8];
                         end
                     end
                     wr_hit = 1'b1;
@@ -123,19 +126,19 @@ module cache
                     for (int way = 0; way < WAYS; ++way) begin
                         if (set_evict_way[way]) begin
                             // Cache miss - replace line using selected way from PLRU
-                            cache_mem_n[way][set_idx].valid = 1'b1;
-                            cache_mem_n[way][set_idx].dirty = 1'b0;
-                            cache_mem_n[way][set_idx].tag   = tag;
-                            cache_mem_n[way][set_idx].data  = wr_data_i;
+                            cache_mem_n[way][set_idx_wr].valid = 1'b1;
+                            cache_mem_n[way][set_idx_wr].dirty = 1'b0;
+                            cache_mem_n[way][set_idx_wr].tag   = tag_wr;
+                            cache_mem_n[way][set_idx_wr].data  = wr_data_i;
                             access_way[way] = 1; // Update PLRU for selected way
                         end
                     end
                 end
                 else begin
-                    cache_mem_n[0][set_idx].valid = 1'b1;
-                    cache_mem_n[0][set_idx].dirty = 1'b0;
-                    cache_mem_n[0][set_idx].tag   = tag;
-                    cache_mem_n[0][set_idx].data  = wr_data_i;
+                    cache_mem_n[0][set_idx_wr].valid = 1'b1;
+                    cache_mem_n[0][set_idx_wr].dirty = 1'b0;
+                    cache_mem_n[0][set_idx_wr].tag   = tag_wr;
+                    cache_mem_n[0][set_idx_wr].data  = wr_data_i;
                 end
             end
         end
