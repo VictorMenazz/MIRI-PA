@@ -27,6 +27,8 @@ module decode
 
     instr_t dec_instr, dec_instr_q;
     logic [REG_W-1:0] rs1, rs2;
+    logic [REG_W-1:0] bypass_rd;
+    logic [1:0] bypass_rsx_valid;
     logic [TRANS_ID_BITS-1:0] trans_id_rob_dec;
     logic                  rob_wr_rd_valid, rob_stall_q;
     logic [NUM_REGS_W-1:0] rob_wr_rd;
@@ -63,31 +65,35 @@ module decode
       .clk_i,
       .rst_ni,
 
-      .instruction_i   (dec_instr),
-      .iq_i            (completion_queues_i),
+      .instruction_i      (dec_instr),
+      .iq_i               (completion_queues_i),
 
-      .trans_id_o      (trans_id_rob_dec),
-      .full_o          (rob_full_o),
+      .trans_id_o         (trans_id_rob_dec),
+      .full_o             (rob_full_o),
 
-      .sb_valid_o      (sb_valid_o),
-      .sb_trans_id_o   (sb_trans_id_o),
+      .sb_valid_o         (sb_valid_o),
+      .sb_trans_id_o      (sb_trans_id_o),
 
-      .wr_rd_valid_o   (rob_wr_rd_valid),
-      .wr_rd_o         (rob_wr_rd),
-      .wr_rd_data_o    (rob_wr_rd_data),
+      .wr_rd_valid_o      (rob_wr_rd_valid),
+      .wr_rd_o            (rob_wr_rd),
+      .wr_rd_data_o       (rob_wr_rd_data),
 
-      .branch_valid_o  (branch_valid_o),
-      .branch_target_o (branch_target_o),
-      .stall_o         (rob_stall_o),
+      .bypass_rd_data_o   (bypass_rd),
+      .bypass_rsx_valid_o (bypass_rsx_valid),
 
-      .exception_o     (exception_o)
+      .branch_valid_o     (branch_valid_o),
+      .branch_target_o    (branch_target_o),
+      .stall_o            (rob_stall_o),
+
+      .exception_o        (exception_o)
     );
 
     always_comb begin
-        dec_instr_o.valid = rob_stall_q && ~rob_stall_o ? 1 : 0; // we save a cycle because we already have the decoding done
-        dec_instr_o.rs1_data = rob_stall_q && ~rob_stall_o ? rs1 : 0;
-        dec_instr_o.rs2_data = rob_stall_q && ~rob_stall_o ? rs2 : 0;
         dec_instr_o = dec_instr_q;
+        //dec_instr_o.valid = rob_stall_q && ~rob_stall_o ? 1 : dec_instr_q.valid; // we save a cycle because we already have the decoding done
+        dec_instr_o.valid = dec_instr_q.valid; // we save a cycle because we already have the decoding done
+        dec_instr_o.rs1_data = rob_stall_q && ~rob_stall_o ? rs1 : bypass_rsx_valid[0] ? bypass_rd : dec_instr_q.rs1_data;
+        dec_instr_o.rs2_data = rob_stall_q && ~rob_stall_o ? rs2 : bypass_rsx_valid[1] ? bypass_rd : dec_instr_q.rs2_data;
     end
 
     always_ff @(posedge clk_i or negedge rst_ni) begin
@@ -101,6 +107,8 @@ module decode
         end else begin
             dec_instr_q          <= dec_instr;
             dec_instr_q.trans_id <= trans_id_rob_dec;
+            //dec_instr_q.rs1_data <= bypass_rsx_valid[0] ? bypass_rd : rs1;
+            //dec_instr_q.rs2_data <= bypass_rsx_valid[1] ? bypass_rd : rs2;
             dec_instr_q.rs1_data <= rs1;
             dec_instr_q.rs2_data <= rs2;
             if (rob_full_o || rob_stall_o) begin

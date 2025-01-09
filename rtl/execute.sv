@@ -38,29 +38,41 @@ module execute
     );
 
 
-    //always_ff @(posedge clk_i or negedge rst_ni) begin
-    always_comb begin
-        if (flush_i) begin
-	        instr_o = '{op: ADD,
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+        if (~rst_ni) begin
+            instr_o = '{op: ADD,
                         fu: NOP,
                         ex: '{default: '0},
                         default: 'b0
                        };
-	        instr_mul_o = '{op: ADD,
+            instr_mul_o = '{op: ADD,
                         fu: NOP,
                         ex: '{default: '0},
                         default: 'b0
                        };
         end else begin
-            instr_o = dec_instr_i;
-            instr_o.branch_val    = branch;
-            instr_o.branch_target = branch_target;
-            instr_o.rd_data       = result;
-            instr_o.completed     = (dec_instr_i.fu == ALU || dec_instr_i.fu == CTRL_FLOW) && dec_instr_i.valid;
-            instr_mul_o           = dec_instr_i;
-            instr_mul_o.trans_id  = trans_id_mult;
-            instr_mul_o.rd_data   = result_mult;
-            instr_mul_o.completed = result_mult_val;
+            if (flush_i) begin
+                instr_o = '{op: ADD,
+                            fu: NOP,
+                            ex: '{default: '0},
+                            default: 'b0
+                           };
+                instr_mul_o = '{op: ADD,
+                            fu: NOP,
+                            ex: '{default: '0},
+                            default: 'b0
+                           };
+            end else begin
+                instr_o = dec_instr_i;
+                instr_o.branch_val    = branch;
+                instr_o.branch_target = branch_target;
+                instr_o.rd_data       = result;
+                instr_o.completed     = (dec_instr_i.fu == ALU || dec_instr_i.fu == CTRL_FLOW) && dec_instr_i.valid;
+                instr_mul_o           = dec_instr_i;
+                instr_mul_o.trans_id  = trans_id_mult;
+                instr_mul_o.rd_data   = result_mult;
+                instr_mul_o.completed = result_mult_val;
+            end
         end
     end
 endmodule

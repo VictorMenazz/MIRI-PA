@@ -24,6 +24,10 @@ module rob
         output var logic [NUM_REGS_W-1:0]               wr_rd_o,
         output var logic [REG_W-1:0]                    wr_rd_data_o,
 
+        // Bypasses
+        output var logic [REG_W-1:0]                    bypass_rd_data_o,
+        output var logic [1:0]                          bypass_rsx_valid_o, // [0] is rs1, [1] rs2
+
         // branches and exceptions
         output var logic                                branch_valid_o,
         output var logic [MEM_LINE_ADDR_W-1:0]          branch_target_o,
@@ -34,10 +38,11 @@ module rob
 
     instr_t [GL_ENTRIES-1:0] rob_q, rob_d;
     instr_t rob_head;
-    logic [TRANS_ID_BITS-1:0] head_q, head_d, tail_q, tail_d;
-    logic empty;
+    logic [TRANS_ID_BITS-1:0] head_q, head_d, tail_q, tail_d, min_index, min_dist, bypass_trans;
+    logic [TRANS_ID_BITS-1:0] normalized [2:0];
+    logic empty, bypass_valid, bypass_head;
 
-    // read on head (oldes); write on tail (youngest)
+    // read on head (oldest); write on tail (youngest)
     assign full_o = (tail_q + 1) % GL_ENTRIES == head_q;
     assign empty  = tail_q == head_q;
 
@@ -68,11 +73,12 @@ module rob
             tail_d = (tail_q + 1) % GL_ENTRIES;
         end
 
-        // Commit senior
+        // commit senior
         if (rob_head.completed) begin
             head_d              = (head_q + 1) % GL_ENTRIES;
-            rob_d[head_q].valid = 0;
-            rob_d[head_q].completed = 0;
+            rob_d[head_q] = '{op: ADD, fu: NOP, ex: '{default: '0}, default: 'b0};
+//            rob_d[head_q].valid = 0;
+//            rob_d[head_q].completed = 0;
         end
 
         // ALU port TODO possible 2 cycle from _ff on ALU and here
@@ -103,12 +109,62 @@ module rob
                     )
                     && rob_q[i].valid
                     && i != instruction_i.trans_id
-                    //&& ~rob_d[i].completed //this will be a bypass
+                    && ~iq_i[min_index].completed
                     && instruction_i.valid
                 ) begin
                     stall_o = 1'b1;
                 end
             end
+        end
+    end
+
+    always_comb begin: bypass
+        min_dist     = -1;
+        min_index    = 0;
+        normalized   = '{default: '0};
+        bypass_trans = 0;
+        bypass_rd_data_o    = '0;
+        bypass_rsx_valid_o  = '0;
+
+        // 1st check if we need to bypass from the thing we are doing writeback
+        bypass_head  = (rob_head.valid && rob_head.trans_id != instruction_i.trans_id
+                        && rob_head.completed && instruction_i.valid);
+
+        if ((instruction_i.rs1 == rob_head.rd && instruction_i.rs1_val) && bypass_head) begin
+            bypass_rd_data_o      = rob_head.rd_data;
+            bypass_rsx_valid_o[0] = 1'b1;
+        end
+        if ((instruction_i.rs2 == rob_head.rd && instruction_i.rs2_val) && bypass_head) begin
+            bypass_rd_data_o      = rob_head.rd_data;
+            bypass_rsx_valid_o[1] = 1'b1;
+        end
+
+        // 2nd check if we need to bypass from completion ports
+        for (int i = 0; i < 3; i++) begin
+            // Normalize position relative to head
+            if (iq_i[i].valid && iq_i[i].completed) begin
+                if (iq_i[i].trans_id >= head_q) begin
+                    normalized[i] = iq_i[i].trans_id - head_q;
+                end else begin
+                    normalized[i] = iq_i[i].trans_id + GL_ENTRIES - head_q;
+                end
+                if (rob_q[iq_i[i].trans_id].valid && normalized[i] < min_dist) begin
+                    min_dist = normalized[i];
+                    min_index = i;
+                end
+            end
+        end
+        bypass_trans = iq_i[min_index].trans_id;
+        bypass_valid = (rob_q[bypass_trans].valid && bypass_trans != instruction_i.trans_id
+                        && iq_i[min_index].completed && instruction_i.valid);
+
+        if ((instruction_i.rs1 == rob_q[bypass_trans].rd && instruction_i.rs1_val) && bypass_valid) begin
+            bypass_rd_data_o      = iq_i[min_index].rd_data;
+            bypass_rsx_valid_o[0] = 1'b1;
+        end
+        if ((instruction_i.rs2 == rob_q[bypass_trans].rd && instruction_i.rs2_val) && bypass_valid) begin
+            bypass_rd_data_o      = iq_i[min_index].rd_data;
+            bypass_rsx_valid_o[1] = 1'b1;
         end
     end
 
