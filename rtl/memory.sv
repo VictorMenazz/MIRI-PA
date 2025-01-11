@@ -41,6 +41,70 @@ module memory
     assign wr_enable = CACHE_LINE_BYTES'(mem_res_valid_i);
     assign byte_offset = addr_i[3:0];
 
+    // Internal signals
+    logic [PADDR_W-1:0]               tag;
+    logic [PAGE_SIZE_W-1:0]           page_offset;
+    logic [(PADDR_W-PAGE_SIZE_W)-1:0] paddr_tlb, paddr_ptw;
+    logic [PADDR_W-1:0]               paddr;
+    logic                             tlb_hit;
+    logic                             page_fault;
+    logic                             valid_paddr_ptw;
+    logic                             supervisor_mode;
+
+    logic                             tlb_write_valid;
+    logic [(VADDR_W-PAGE_SIZE_W)-1:0] tlb_write_addr;
+    logic [(PADDR_W-PAGE_SIZE_W)-1:0] tlb_write_data;
+
+    // Split virtual address into VPN and offset
+    assign tag         = addr_i[31:12];
+    assign page_offset = addr_i[11:0];
+
+    // Instruction TLB instantiation
+    cache #(
+        .CACHE_LINE (TLB_PPN_W          ),  // Store only PPN (8 bits)
+        .CACHE_L_B  (TLB_PPN_W/8        ),
+        .ADDR_W     (VADDR - PAGE_SIZE_W),
+        .SETS       (SETS               ),
+        .WAYS       (WAYS               )
+    ) i_dtlb (
+        .clk_i         (clk_i           ),
+        .rst_ni        (rst_ni          ),
+
+        .rd_valid_i    (1'b1            ), // Always trying to read on fetch
+        .rd_mem_addr_i (tag             ), // VPN as tag
+        .rd_addr_o     (                ), // Not needed for instruction TLB
+        .rd_data_o     (paddr_tlb       ), // Physical page number output
+        .wr_valid_i    (tlb_write_valid ), // No writes in fetch stage (handled on miss)
+        .wr_enable_i   ('1              ),
+        .wr_mem_addr_i (tlb_write_addr  ),
+        .wr_data_i     (tlb_write_data  ),
+        .hit_o         (tlb_hit         )  // TLB hit signal
+    );
+
+    // Generate physical address and detect faults
+    assign paddr      = tlb_hit ? {paddr_tlb, page_offset} :
+                                  valid_paddr_ptw ? {paddr_ptw, page_offset} :
+                                                    '0;
+    assign page_fault = ~tlb_hit; // Miss indicates a page fault
+
+    page_table_walker #() i_data_ptw
+    (
+        .clk_i          (clk_i          ),
+        .rst_ni         (rst_ni         ),
+
+        .tlb_miss_i     (~tlb_hit       ),
+        .vaddr_i        (addr_i         ),
+        .satp_i         (satp_i         ),
+        .valid_paddr_o  (valid_paddr_ptw),
+        .paddr_o        (paddr_ptw      ),
+
+        .supervisor_o   (supervisor_mode),
+
+        .tlb_wr_valid_o (tlb_write_valid),
+        .tlb_wr_vpn_o   (tlb_write_addr ),
+        .tlb_wr_data_o  (tlb_write_data ),
+    )
+
     // Data cache
     cache #() i_data_cache
     (

@@ -8,42 +8,91 @@ module page_table_walker
     import astuto_pkg::*;
     #()
 (
-    input  logic                clk_i,
-    input  logic                rst_ni,
+    input wire logic                clk_i,
+    input wire logic                rst_ni,
 
-    input  logic [VADDR_W-1:0]  vaddr_i,            // Virtual address input
-    input  logic                req_valid_i,        // Request valid signal
-    output logic [PADDR_W-1:0]  paddr_o,            // Physical address output
-    output logic                translation_done_o, // Completion signal
-    output logic                page_fault_o,       // Page fault indicator
+    input wire logic                tlb_miss_i,     // Request valid signal
+    input wire logic [VADDR_W-1:0]  vaddr_i,        // Virtual address input
+    input wire logic [RV32:0]       satp_i,         // SATP register holding the displacement
+    output var logic                valid_paddr_o,  // Physical address output
+    output var logic [PADDR_W-1:0]  paddr_o,        // Physical address output
+
+    output var logic                supervisor_o,
 
     // TLB Update Interface
-    output logic                tlb_wr_valid_o,     // Write enable for TLB
-    output logic [PADDR_W-1:0]  tlb_wr_vpn_o,       // VPN to write back
-    output logic [PADDR_W-1:0]  tlb_wr_data_o       // PPN to write back
+    output var logic                          tlb_wr_valid_o, // Write enable for TLB
+    output var logic [PADDR_W-1:0]            tlb_wr_vpn_o,   // VPN to write back
+    output var logic [PADDR_W-1:PAGE_SIZE_W]  tlb_wr_data_o   // PPN to write back
 );
 
-    localparam logic [PADDR_W-1:0] DISPLACEMENT = 20'h8000; // Displacement for PA calculation
+    // TLB miss handler state machine
+    typedef enum logic [1:0] {
+        IDLE_ST, TRANSLATE_ST, END_ST
+    } state_t;
+    state_t state_n, state_r;
 
-    // Internal signals
-    logic [PADDR_W-1:0]     vpn;
-    logic [PAGE_SIZE_W-1:0] page_offset;
-    logic [PADDR_W-1:0]     translated_ppn;
 
-    // Split Virtual Address into VPN and Offset
-    assign vpn         = vaddr_i[VADDR_W-1:PAGE_SIZE_W];
-    assign page_offset = vaddr_i[PAGE_SIZE_W-1:0];
+    always_comb begin: FSM
+        state_n = state_r;
 
-    assign translated_ppn = vpn + DISPLACEMENT;
+        case(state_r)
+            IDLE_ST: begin
+                if (tlb_miss_i) begin
+                    state_n <= TRANSLATE_ST;
+                end
+            end
+            TRANSLATE_ST: begin
+                state_n = END_ST;
+            end
+            END_ST: begin
+                state_n = IDLE_ST;
+            end
+            default: state_n = IDLE_ST;
+        endcase
+    end
 
-    // Output translated physical address and completion
-    assign paddr_o           = {translated_ppn, page_offset};
-    assign translation_done_o = req_valid_i;
-    assign page_fault_o       = 1'b0; // No page faults in this basic PTW
+    always_comb begin: state_logic
+        tlb_wr_valid_o         = '0;
+        tlb_wr_vpn_o           = '0;
+        tlb_wr_data_o          = '0;
+        valid_paddr_o          = '0;
+        paddr_o                = '0;
+        switch_to_supervisor_o = '0;
 
-    // TLB Update (Write the new translation)
-    assign tlb_wr_valid_o = req_valid_i;
-    assign tlb_wr_vpn_o   = vpn;
-    assign tlb_wr_data_o  = translated_ppn;
+        case(state_r)
+            IDLE_ST: begin
+                if (tlb_miss_i) begin
+                    supervisor_o = 1'b1;
+                end
+            end
+            TRANSLATE_ST: begin
+                supervisor_o   = 1'b1;
+                paddr_valid_o  = 1'b1;
+                paddr_o        = vaddr_i + satp_i[19:0];
+                tlb_wr_valid_o = 1'b1;
+                tlb_wr_vpn_o   = vaddr_i[31:12];
+                tlb_wr_data_o  = paddr_o[19:12];
+            end
+            END_ST: begin
+                supervisor_o  = 1'b0;
+            end
+            default: begin
+                tlb_wr_valid_o         = '0;
+                tlb_wr_vpn_o           = '0;
+                tlb_wr_data_o          = '0;
+                valid_paddr_o          = '0;
+                paddr_o                = '0;
+                switch_to_supervisor_o = '0;
+            end
+        endcase
+    end
+
+    always_ff @(posedge clk_i or negedge rst_ni)begin : proc_ffs
+        if (~rst_ni) begin
+            state_r <= IDLE_ST;
+        end else begin
+            state_r <= state_n;
+        end
+    end
 
 endmodule

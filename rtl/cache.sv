@@ -7,6 +7,8 @@ module cache
     import astuto_pkg::*;
     #(
         parameter CACHE_LINE = CACHE_LINE_W, //bits
+        parameter CACHE_L_B  = CACHE_LINE_BYTES,
+        parameter ADDR_W     = MEM_LINE_ADDR_W,
         parameter SETS       = 4,
         parameter WAYS       = 1
     ) (
@@ -14,22 +16,22 @@ module cache
         input wire                              rst_ni,
 
         input wire logic                        rd_valid_i,
-        input wire logic [MEM_LINE_ADDR_W-1:0]  rd_mem_addr_i,
-        output var logic [MEM_LINE_ADDR_W-1:0]  rd_addr_o, //for eviction
+        input wire logic [ADDR_W-1:0]           rd_mem_addr_i,
+        output var logic [ADDR_W-1:0]           rd_addr_o, //for eviction
         output var logic [CACHE_LINE-1:0]       rd_data_o,
 
         input wire logic                        wr_valid_i,
-        input wire logic [CACHE_LINE_BYTES-1:0] wr_enable_i,
-        input wire logic [MEM_LINE_ADDR_W-1:0]  wr_mem_addr_i,
+        input wire logic [CACHE_L_B-1:0]        wr_enable_i,
+        input wire logic [ADDR_W-1:0]           wr_mem_addr_i,
         input wire logic [CACHE_LINE-1:0]       wr_data_i,
 
         output var logic                        hit_o
     );
 
     // Local parameters for address decoding
-    localparam SET_INDEX_W     = $clog2(SETS);                     // Bits for set index
-    localparam OFFSET_W        = $clog2(CACHE_LINE_BYTES);         // Bits for offset within a cache line
-    localparam TAG_W           = MEM_LINE_ADDR_W - OFFSET_W; // Bits for tag
+    localparam SET_INDEX_W     = $clog2(SETS);                  // Bits for set index
+    localparam OFFSET_W        = $clog2(CACHE_L_B);             // Bits for offset within a cache line
+    localparam TAG_W           = MEM_LINE_ADDR_W - OFFSET_W;    // Bits for tag
     localparam SAFE_CLOG2_WAYS = (WAYS > 1) ? $clog2(WAYS) : 1;
 
     cache_line_t [WAYS-1:0][SETS-1:0] cache_mem_r, cache_mem_n;
@@ -39,7 +41,7 @@ module cache
     logic [SET_INDEX_W-1:0]               set_idx;
     logic [OFFSET_W-1:0]                  offset;
     logic [SETS-1:0][SAFE_CLOG2_WAYS-1:0] set_evict_way; // Way selected by PLRU
-    logic [WAYS-1:0]                      access_way; // One-hot access signal for PLRU update
+    logic [WAYS-1:0]                      access_way;    // One-hot access signal for PLRU update
 
     logic rd_hit;
     logic wr_hit;
@@ -116,7 +118,7 @@ module cache
                 if (cache_mem_r[way][set_idx].valid | cache_mem_r[way][set_idx].tag == tag) begin
                     cache_mem_n[way][set_idx].dirty = 1'b1;
                     // Write data based on wr_enable_i
-                    for (int i = 0; i < CACHE_LINE_BYTES; i++) begin
+                    for (int i = 0; i < CACHE_L_B; i++) begin
                         if (wr_enable_i[i]) begin
                             cache_mem_n[way][set_idx].data[(i * 8) +: 8] = wr_data_i[(i * 8) +: 8];
                         end
