@@ -18,6 +18,18 @@ module decode
         input wire logic                  flush_i,
 
         output var instr_t                dec_instr_o,
+
+        input wire logic                  wr_rm_valid_i,
+        input wire logic [1:0]            wr_rm_i,
+        input wire logic [REG_W-1:0]      wr_rm_data_i,
+
+        input wire logic                  rd_rm_valid_i,
+        input wire logic [1:0]            rd_rm_i,
+        output var logic [REG_W-1:0]      rd_rm_data_o,
+
+        input wire logic                  wr_satp_valid_i,
+        input wire logic [REG_W-1:0]      wr_satp_data_i,
+
         output var logic [RV32-1:0]       satp_o
     );
 
@@ -55,19 +67,19 @@ module decode
       .clk_i            (clk_i            ),
       .rst_ni           (rst_ni           ),
 
-      .wr_rm_valid_i    (),
-      .wr_rm_i          (),
-      .wr_rm_data_i     (),
+      .wr_rm_valid_i    (wr_rm_valid_i    ),
+      .wr_rm_i          (wr_rm_i          ),
+      .wr_rm_data_i     (wr_rm_data_i     ),
 
-      .rd_rm_valid_i    (),
-      .rd_rm_i          (),
-      .rd_rm_data_o     (),
+      .rd_rm_valid_i    (rd_rm_valid_i    ),
+      .rd_rm_i          (rd_rm_i          ),
+      .rd_rm_data_o     (rd_rm_data_o     ),
 
-      .wr_satp_valid_i  (),
-      .wr_satp_data_i   (),
+      .wr_satp_valid_i  (wr_satp_valid_i  ),
+      .wr_satp_data_i   (wr_satp_data_i   ),
 
-      .rd_satp_valid_i  (),
-      .rd_satp_data_o   ()
+      .rd_satp_valid_i  (1'b1             ),
+      .rd_satp_data_o   (satp_o           )
     );
 
 

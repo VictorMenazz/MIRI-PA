@@ -31,6 +31,19 @@ module astuto
     logic                       jal_val_ex_fetch;
     logic [MEM_LINE_ADDR_W-1:0] npc;
     logic                       npc_val, flush;
+
+
+    logic                       wr_rm_valid, fetch_wr_rm_valid, mem_st_wr_rm_valid;
+    logic [1:0]                 wr_rm, fetch_wr_rm, mem_st_wr_rm;
+    logic [REG_W-1:0]           wr_rm_data, fetch_wr_rm_data, mem_st_wr_rm_data;
+    logic                       rd_rm_valid, fetch_rd_rm_valid, mem_st_rd_rm_valid;
+    logic [1:0]                 rd_rm, fetch_rd_rm, mem_st_rd_rm;
+    logic [REG_W-1:0]           rd_rm_data, fetch_rd_rm_data, mem_st_rd_rm_data;
+
+    /*SHOULD WE DELETE THESE PORTS?*/
+    logic                       wr_satp_valid, fetch_wr_satp_valid, mem_st_wr_satp_valid;
+    logic [REG_W-1:0]           wr_satp_data, fetch_wr_satp_data, mem_st_wr_satp_data;
+
     logic [RV32-1:0]            satp;
 
     //internal signals for memory request and response
@@ -61,6 +74,17 @@ module astuto
       .mem_res_addr_i    (i_mem_res.addr              ),
       .mem_res_data_i    (i_mem_res.data              ),
 
+      .wr_rm_valid_o     (fetch_wr_rm_valid           ),
+      .wr_rm_o           (fetch_wr_rm                 ),
+      .wr_rm_data_o      (fetch_wr_rm_data            ),
+
+      .rd_rm_valid_o     (fetch_rd_rm_valid           ),
+      .rd_rm_o           (fetch_rd_rm                 ),
+      .rd_rm_data_i      (fetch_rd_rm_data            ),
+
+      .wr_satp_valid_o   (fetch_wr_satp_valid         ),
+      .wr_satp_data_o    (fetch_wr_satp_data          ),
+
       .satp_i            (satp                        )
     );
 
@@ -77,20 +101,33 @@ module astuto
       .flush_i              (flush                       ),
 
       .dec_instr_o          (instr_dec_ex                ),
+
+      .wr_rm_valid_i        (wr_rm_valid                 ),
+      .wr_rm_i              (wr_rm                       ),
+      .wr_rm_data_i         (wr_rm_data                  ),
+
+      .rd_rm_valid_i        (rd_rm_valid                 ),
+      .rd_rm_i              (rd_rm                       ),
+      .rd_rm_data_o         (rd_rm_data                  ),
+
+      .wr_satp_valid_i      (wr_satp_valid               ),
+      .wr_satp_data_i       (wr_satp_data                ),
+
       .satp_o               (satp                        )
     );
 
     execute #() execute_stage (
-      .clk_i        (clk_i),
-      .rst_ni       (rst_ni),
+      .clk_i        (clk_i       ),
+      .rst_ni       (rst_ni      ),
+
       .dec_instr_i  (instr_dec_ex),
-      .flush_i      (flush),
-      .instr_o      (instr_ex_wb)
+      .flush_i      (flush       ),
+      .instr_o      (instr_ex_wb )
     );
 
     memory #() memory_stage (
-        .clk_i (clk_i),
-        .rst_ni(rst_ni),
+        .clk_i             (clk_i          ),
+        .rst_ni            (rst_ni         ),
 
         .valid_i(),
         .word_access_i(),
@@ -174,7 +211,36 @@ module astuto
         end
     end
 
+    always_comb begin: wr_rm_ports_logic
+        wr_rm_valid = '0;
+        wr_rm       = '0;
+        wr_rm_data  = '0;
 
+        if(fetch_wr_rm_valid) begin
+            wr_rm_valid = fetch_wr_rm_valid;
+            wr_rm       = fetch_wr_rm;
+            wr_rm_data  = fetch_wr_rm_data;
+        end
+    end
 
+    always_comb begin: rd_rm_ports_logic
+        rd_rm_valid = '0;
+        rd_rm       = '0;
+
+        if(fetch_rd_rm_valid) begin
+            rd_rm_valid = fetch_rd_rm_valid;
+            rd_rm       = fetch_rd_rm;
+        end
+    end
+
+    always_comb begin: wr_satp_ports_logic
+        wr_satp_valid = '0;
+        wr_satp_data  = '0;
+
+        if(wr_satp_valid) begin
+            wr_satp_valid = fetch_wr_satp_valid;
+            wr_satp_data  = fetch_wr_satp_data;
+        end
+    end
 
 endmodule

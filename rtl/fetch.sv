@@ -29,6 +29,17 @@ module fetch
         input wire logic [RV32-1:0]            mem_res_addr_i,    // Addres output
         input wire logic [MEM_LINE_W-1:0]      mem_res_data_i,    // Data output for reading from registers
 
+        output var logic                       wr_rm_valid_o,
+        output var logic [1:0]                 wr_rm_o,
+        output var logic [REG_W-1:0]           wr_rm_data_o,
+
+        output var logic                       rd_rm_valid_o,
+        output var logic [1:0]                 rd_rm_o,
+        input wire logic [REG_W-1:0]           rd_rm_data_i,
+
+        output var logic                       wr_satp_valid_o,
+        output var logic [REG_W-1:0]           wr_satp_data_o,
+
         input wire logic [RV32-1:0]            satp_i             // offset to translate adress
     );
 
@@ -87,6 +98,13 @@ module fetch
                                   valid_paddr_ptw ? {paddr_ptw, page_offset} :
                                                     '0;
     assign page_fault = ~tlb_hit; // Miss indicates a page fault
+
+    //TODO:
+    // - Save the faulting PC to rm0
+    // - Save faulting @ to rm1
+    // - [optional] save additional info to rm2 that your mini-os may need
+    // - Jump to physical address 0x2000
+    // - Switch from user-mode to supervisor mode by flipping bit 0 of rm4
 
     page_table_walker #() i_instr_ptw
     (

@@ -58,7 +58,7 @@ module csr_regfile
     always_ff @(posedge clk_i or negedge rst_ni) begin : proc_ffs
 	    if (~rst_ni) begin
 	        rm_q   <= '0;
-            satp_q <= '0;
+            satp_q <= 16'h8000;
 	    end else if (wr_rm_valid_i) begin
 	        rm_q   <= rm_d;
         end else if (wr_satp_valid_i) begin
