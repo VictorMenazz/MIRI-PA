@@ -17,7 +17,8 @@ module decode
         input wire logic [REG_W-1:0]      wr_rd_data_i,
         input wire logic                  flush_i,
 
-        output var instr_t                dec_instr_o
+        output var instr_t                dec_instr_o,
+        output var logic [RV32-1:0]       satp_o
     );
 
     instr_t dec_instr;
@@ -33,20 +34,40 @@ module decode
 
     regfile #() regfile_i
     (
-      .clk_i,
-      .rst_ni,
+      .clk_i            (clk_i            ),
+      .rst_ni           (rst_ni           ),
 
-      .wr_rd_valid_i    (wr_rd_valid_i),
-      .wr_rd_i          (wr_rd_i),
-      .wr_rd_data_i     (wr_rd_data_i),
+      .wr_rd_valid_i    (wr_rd_valid_i    ),
+      .wr_rd_i          (wr_rd_i          ),
+      .wr_rd_data_i     (wr_rd_data_i     ),
 
       .rd_rs1_valid_i   (dec_instr.rs1_val),
-      .rd_rs1_i         (dec_instr.rs1),
-      .rd_rs1_data_o    (rs1),
+      .rd_rs1_i         (dec_instr.rs1    ),
+      .rd_rs1_data_o    (rs1              ),
 
       .rd_rs2_valid_i   (dec_instr.rs2_val),
-      .rd_rs2_i         (dec_instr.rs2),
-      .rd_rs2_data_o    (rs2)
+      .rd_rs2_i         (dec_instr.rs2    ),
+      .rd_rs2_data_o    (rs2              )
+    );
+
+    csr_regfile #() csr_regfile_i
+    (
+      .clk_i            (clk_i            ),
+      .rst_ni           (rst_ni           ),
+
+      .wr_rm_valid_i    (),
+      .wr_rm_i          (),
+      .wr_rm_data_i     (),
+
+      .rd_rm_valid_i    (),
+      .rd_rm_i          (),
+      .rd_rm_data_o     (),
+
+      .wr_satp_valid_i  (),
+      .wr_satp_data_i   (),
+
+      .rd_satp_valid_i  (),
+      .rd_satp_data_o   ()
     );
 
 

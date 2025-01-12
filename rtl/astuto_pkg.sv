@@ -62,6 +62,12 @@ package astuto_pkg;
         logic [CACHE_LINE_W-1:0] data;
     } cache_line_t;
 
+    /* TLB */
+    parameter int unsigned TLB_SETS  = 4;  // Number of sets
+    parameter int unsigned TLB_WAYS  = 4;  // Associativity
+    parameter int unsigned TLB_TAG_W = 20; // VPN size
+    parameter int unsigned TLB_PPN_W = 8;  // PPN size
+
     // pillados de arianne, podemos definir solo los que usaremos o dejar estos
     typedef enum logic [6:0] { // basic ALU op
                                 ADD, SUB, ADDW, SUBW, ADDI,

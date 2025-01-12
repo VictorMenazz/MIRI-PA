@@ -4,6 +4,7 @@ riscv_pkg.sv
 fetch.sv
 decoder.sv
 regfile.sv
+csr_regfile.sv
 decode.sv
 alu.sv
 astuto.sv

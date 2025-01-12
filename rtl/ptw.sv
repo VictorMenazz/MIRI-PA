@@ -38,7 +38,7 @@ module page_table_walker
         case(state_r)
             IDLE_ST: begin
                 if (tlb_miss_i) begin
-                    state_n <= TRANSLATE_ST;
+                    state_n = TRANSLATE_ST;
                 end
             end
             TRANSLATE_ST: begin
@@ -52,12 +52,12 @@ module page_table_walker
     end
 
     always_comb begin: state_logic
-        tlb_wr_valid_o         = '0;
-        tlb_wr_vpn_o           = '0;
-        tlb_wr_data_o          = '0;
-        valid_paddr_o          = '0;
-        paddr_o                = '0;
-        switch_to_supervisor_o = '0;
+        tlb_wr_valid_o = '0;
+        tlb_wr_vpn_o   = '0;
+        tlb_wr_data_o  = '0;
+        valid_paddr_o  = '0;
+        paddr_o        = '0;
+        supervisor_o   = '0;
 
         case(state_r)
             IDLE_ST: begin
@@ -67,7 +67,6 @@ module page_table_walker
             end
             TRANSLATE_ST: begin
                 supervisor_o   = 1'b1;
-                paddr_valid_o  = 1'b1;
                 paddr_o        = vaddr_i + satp_i[19:0];
                 tlb_wr_valid_o = 1'b1;
                 tlb_wr_vpn_o   = vaddr_i[31:12];
@@ -77,12 +76,12 @@ module page_table_walker
                 supervisor_o  = 1'b0;
             end
             default: begin
-                tlb_wr_valid_o         = '0;
-                tlb_wr_vpn_o           = '0;
-                tlb_wr_data_o          = '0;
-                valid_paddr_o          = '0;
-                paddr_o                = '0;
-                switch_to_supervisor_o = '0;
+                tlb_wr_valid_o = '0;
+                tlb_wr_vpn_o   = '0;
+                tlb_wr_data_o  = '0;
+                valid_paddr_o  = '0;
+                paddr_o        = '0;
+                supervisor_o   = '0;
             end
         endcase
     end

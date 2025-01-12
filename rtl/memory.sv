@@ -27,7 +27,9 @@ module memory
 
     input wire logic                       mem_res_valid_i,  // Valid response
     input wire logic [MEM_LINE_ADDR_W-1:0] mem_res_addr_i,   // Addres output
-    input wire logic [MEM_LINE_W-1:0]      mem_res_data_i    // Data output for reading from registers
+    input wire logic [MEM_LINE_W-1:0]      mem_res_data_i,    // Data output for reading from registers
+
+    input wire logic [RV32-1:0]            satp_i
 );
 
     logic                        cache_hit;
@@ -61,24 +63,24 @@ module memory
 
     // Instruction TLB instantiation
     cache #(
-        .CACHE_LINE (TLB_PPN_W          ),  // Store only PPN (8 bits)
-        .CACHE_L_B  (TLB_PPN_W/8        ),
-        .ADDR_W     (VADDR - PAGE_SIZE_W),
-        .SETS       (SETS               ),
-        .WAYS       (WAYS               )
+        .CACHE_LINE (TLB_PPN_W            ),  // Store only PPN (8 bits)
+        .CACHE_L_B  (TLB_PPN_W/8          ),
+        .ADDR_W     (VADDR_W - PAGE_SIZE_W),
+        .SETS       (TLB_SETS             ),
+        .WAYS       (TLB_WAYS             )
     ) i_dtlb (
-        .clk_i         (clk_i           ),
-        .rst_ni        (rst_ni          ),
+        .clk_i         (clk_i             ),
+        .rst_ni        (rst_ni            ),
 
-        .rd_valid_i    (1'b1            ), // Always trying to read on fetch
-        .rd_mem_addr_i (tag             ), // VPN as tag
-        .rd_addr_o     (                ), // Not needed for instruction TLB
-        .rd_data_o     (paddr_tlb       ), // Physical page number output
-        .wr_valid_i    (tlb_write_valid ), // No writes in fetch stage (handled on miss)
-        .wr_enable_i   ('1              ),
-        .wr_mem_addr_i (tlb_write_addr  ),
-        .wr_data_i     (tlb_write_data  ),
-        .hit_o         (tlb_hit         )  // TLB hit signal
+        .rd_valid_i    (1'b1              ), // Always trying to read on fetch
+        .rd_mem_addr_i (tag               ), // VPN as tag
+        .rd_addr_o     (                  ), // Not needed for instruction TLB
+        .rd_data_o     (paddr_tlb         ), // Physical page number output
+        .wr_valid_i    (tlb_write_valid   ), // No writes in fetch stage (handled on miss)
+        .wr_enable_i   ('1                ),
+        .wr_mem_addr_i (tlb_write_addr    ),
+        .wr_data_i     (tlb_write_data    ),
+        .hit_o         (tlb_hit           )  // TLB hit signal
     );
 
     // Generate physical address and detect faults
@@ -102,8 +104,8 @@ module memory
 
         .tlb_wr_valid_o (tlb_write_valid),
         .tlb_wr_vpn_o   (tlb_write_addr ),
-        .tlb_wr_data_o  (tlb_write_data ),
-    )
+        .tlb_wr_data_o  (tlb_write_data )
+    );
 
     // Data cache
     cache #() i_data_cache

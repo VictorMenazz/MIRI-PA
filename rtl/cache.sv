@@ -110,8 +110,10 @@ module cache
 
     // Write Operation
     always_comb begin: write_operation_logic
-        wr_hit = 1'b0;
+        wr_hit      = 1'b0;
+        access_way  = '0;
         cache_mem_n = cache_mem_r;
+
         if (wr_valid_i) begin
             // Write to the cache if valid
             for (int way = 0; way < WAYS; ++way) begin

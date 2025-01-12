@@ -31,6 +31,7 @@ module astuto
     logic                       jal_val_ex_fetch;
     logic [MEM_LINE_ADDR_W-1:0] npc;
     logic                       npc_val, flush;
+    logic [RV32-1:0]            satp;
 
     //internal signals for memory request and response
     mem_req_t  i_mem_req, d_mem_req;
@@ -58,22 +59,25 @@ module astuto
 
       .mem_res_valid_i   (i_mem_res.valid             ),
       .mem_res_addr_i    (i_mem_res.addr              ),
-      .mem_res_data_i    (i_mem_res.data              )
+      .mem_res_data_i    (i_mem_res.data              ),
+
+      .satp_i            (satp                        )
     );
 
     decode #() decode_stage
     (
-      .clk_i                (clk_i),
-      .rst_ni               (rst_ni),
-      .fetch_instruction_i  (instruction_fetch_decode),
-      .fetch_pc_i           (instruction_pc_fetch_decode),
+      .clk_i                (clk_i                       ),
+      .rst_ni               (rst_ni                      ),
+      .fetch_instruction_i  (instruction_fetch_decode    ),
+      .fetch_pc_i           (instruction_pc_fetch_decode ),
       .fetch_pc_valid_i     (instruction_val_fetch_decode),
-      .wr_rd_valid_i        (instr_ex_wb.completed),
-      .wr_rd_i              (instr_ex_wb.rd),
-      .wr_rd_data_i         (instr_ex_wb.rd_data),
-      .flush_i              (flush),
+      .wr_rd_valid_i        (instr_ex_wb.completed       ),
+      .wr_rd_i              (instr_ex_wb.rd              ),
+      .wr_rd_data_i         (instr_ex_wb.rd_data         ),
+      .flush_i              (flush                       ),
 
-      .dec_instr_o(instr_dec_ex)
+      .dec_instr_o          (instr_dec_ex                ),
+      .satp_o               (satp                        )
     );
 
     execute #() execute_stage (
@@ -105,7 +109,9 @@ module astuto
 
         .mem_res_valid_i   (d_mem_res.valid),
         .mem_res_addr_i    (d_mem_res.addr ),
-        .mem_res_data_i    (d_mem_res.data )
+        .mem_res_data_i    (d_mem_res.data ),
+
+        .satp_i            (satp           )
     );
 
     always_comb begin: mem_req_logic
