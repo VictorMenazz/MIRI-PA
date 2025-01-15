@@ -92,9 +92,17 @@ module memory
     );
 
     // Generate physical address and detect faults
-    assign paddr      = tlb_hit ? {paddr_tlb, page_offset} :
-                                  valid_paddr_ptw ? {paddr_ptw, page_offset} :
-                                                    '0;
+    always_comb begin: paddr_mux
+        paddr = '0;
+
+        unique casez ({satp_mode_i, tlb_hit, valid_paddr_ptw})
+            {1'b1, 1'b?, 1'b?}: paddr = addr_i[PADDR_W-1:0];
+            {1'b0, 1'b1, 1'b?}: paddr = {paddr_tlb, page_offset};
+            {1'b0, 1'b0, 1'b1}: paddr = {paddr_ptw, page_offset};
+            default: paddr = '0;
+        endcase
+    end
+
     assign page_fault = ~tlb_hit; // Miss indicates a page fault
 
     page_table_walker #() i_data_ptw
@@ -102,7 +110,7 @@ module memory
         .clk_i          (clk_i          ),
         .rst_ni         (rst_ni         ),
 
-        .tlb_miss_i     (~tlb_hit       ),
+        .tlb_miss_i     (page_fault     ),
         .vaddr_i        (addr_i         ),
         .satp_ppn_i     (satp_ppn_i     ),
         .valid_paddr_o  (valid_paddr_ptw),

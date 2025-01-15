@@ -41,8 +41,8 @@ module fetch
         input wire logic [SATP_PPN_W-1:0]      satp_ppn_i         // offset to translate adress
     );
 
-    logic [RV32-1:0]  pc_q, pc_d;
-    logic [RV32-1:0]  addr_req_n, addr_req_r;
+    logic [RV32-1:0]             pc_q, pc_d;
+    logic [RV32-1:0]             addr_req_n, addr_req_r;
     logic                        cache_hit;
     logic [CACHE_LINE_W-1:0]     cache_data;
     logic [CACHE_LINE_BYTES-1:0] wr_enable;
@@ -91,9 +91,17 @@ module fetch
     );
 
     // Generate physical address and detect faults
-    assign paddr      = tlb_hit ? {paddr_tlb, page_offset} :
-                                  valid_paddr_ptw ? {paddr_ptw, page_offset} :
-                                                    '0;
+    always_comb begin: paddr_mux
+        paddr = '0;
+
+        unique casez ({satp_mode_i, tlb_hit, valid_paddr_ptw})
+            {1'b1, 1'b?, 1'b?}: paddr = addr_i[PADDR_W-1:0];
+            {1'b0, 1'b1, 1'b?}: paddr = {paddr_tlb, page_offset};
+            {1'b0, 1'b0, 1'b1}: paddr = {paddr_ptw, page_offset};
+            default: paddr = '0;
+        endcase
+    end
+
     assign page_fault = ~tlb_hit; // Miss indicates a page fault
 
     //TODO:
@@ -108,7 +116,7 @@ module fetch
         .clk_i          (clk_i          ),
         .rst_ni         (rst_ni         ),
 
-        .tlb_miss_i     (~tlb_hit       ),
+        .tlb_miss_i     (page_fault     ),
         .vaddr_i        (pc_q           ),
         .satp_ppn_i     (satp_ppn_i     ),
         .valid_paddr_o  (valid_paddr_ptw),
@@ -176,13 +184,30 @@ module fetch
         if (branch_valid_i) begin// branch_target already has pc+branch or direct_jump depending if its BRANCH or JAL
             pc_d = branch_target_i;
             flush_o = 1'b1;
-        end else if (exception_i.valid | ~tlb_hit) begin
+        end else if (exception_i.valid) begin
             pc_d = EXCEPTION_PC;
             flush_o = 1'b1;
-        end else if (~cache_hit)
+        end else if (~cache_hit | (satp_mode_i & ~tlb_hit))
             pc_d = pc_q;
         else
             pc_d = pc_q + 32'd4;
+    end
+
+    // EXCEPTIONS
+    always_comb begin
+        csr_write0_valid_o = '0;
+        csr_write0_addr_o  = '0;
+        csr_write0_data_o  = '0;
+
+        csr_write1_valid_o = '0;
+        csr_write1_addr_o  = '0;
+        csr_write1_data_o  = '0;
+
+        if (exception_i) begin
+            //MEPC
+
+            //SATP
+        end
     end
 
     always_ff @(posedge clk_i or negedge rst_ni)begin : proc_ffs
