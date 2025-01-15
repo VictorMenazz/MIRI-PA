@@ -19,23 +19,35 @@ module decode
 
         output var instr_t                dec_instr_o,
 
-        input wire logic                  wr_rm_valid_i,
-        input wire logic [1:0]            wr_rm_i,
-        input wire logic [REG_W-1:0]      wr_rm_data_i,
+        input wire logic                  csr_write0_valid_i,
+        input wire logic [CSR_ADDR_W-1:0] csr_write0_addr_i,
+        input wire logic [REG_W-1:0]      csr_write0_data_i,
 
-        input wire logic                  rd_rm_valid_i,
-        input wire logic [1:0]            rd_rm_i,
-        output var logic [REG_W-1:0]      rd_rm_data_o,
+        input wire logic                  csr_write1_valid_i,
+        input wire logic [CSR_ADDR_W-1:0] csr_write1_addr_i,
+        input wire logic [REG_W-1:0]      csr_write1_data_i,
 
-        input wire logic                  wr_satp_valid_i,
-        input wire logic [REG_W-1:0]      wr_satp_data_i,
+        input wire logic                  csr_write2_valid_i,
+        input wire logic [CSR_ADDR_W-1:0] csr_write2_addr_i,
+        input wire logic [REG_W-1:0]      csr_write2_data_i,
 
-        output var logic [RV32-1:0]       satp_o
+        input wire logic                  csr_write3_valid_i,
+        input wire logic [CSR_ADDR_W-1:0] csr_write3_addr_i,
+        input wire logic [REG_W-1:0]      csr_write3_data_i,
+
+        input wire logic                  csr_read0_valid_i,
+        input wire logic [CSR_ADDR_W-1:0] csr_read0_addr_i,
+        output var logic [REG_W-1:0]      csr_read0_data_o,
+
+        output var logic                  satp_mode_o,
+        output var logic [SATP_PPN_W-1:0] satp_ppn_o
     );
 
     instr_t dec_instr;
     logic [REG_W-1:0] rs1, rs2;
 
+    //TODO: csrrw, sret instructions
+    //TODO: supervisor bit input to know if illegal instructions
     decoder decode_stage
     (
       .fetch_instruction_i  (fetch_instruction_i),
@@ -64,22 +76,31 @@ module decode
 
     csr_regfile #() csr_regfile_i
     (
-      .clk_i            (clk_i            ),
-      .rst_ni           (rst_ni           ),
+      .clk_i            (clk_i             ),
+      .rst_ni           (rst_ni            ),
 
-      .wr_rm_valid_i    (wr_rm_valid_i    ),
-      .wr_rm_i          (wr_rm_i          ),
-      .wr_rm_data_i     (wr_rm_data_i     ),
+      .write0_valid_i   (csr_write0_valid_i),
+      .write0_addr_i    (csr_write0_addr_i ),
+      .write0_data_i    (csr_write0_data_i ),
 
-      .rd_rm_valid_i    (rd_rm_valid_i    ),
-      .rd_rm_i          (rd_rm_i          ),
-      .rd_rm_data_o     (rd_rm_data_o     ),
+      .write1_valid_i   (csr_write1_valid_i),
+      .write1_addr_i    (csr_write1_addr_i ),
+      .write1_data_i    (csr_write1_data_i ),
 
-      .wr_satp_valid_i  (wr_satp_valid_i  ),
-      .wr_satp_data_i   (wr_satp_data_i   ),
+      .write2_valid_i   (csr_write2_valid_i),
+      .write2_addr_i    (csr_write2_addr_i ),
+      .write2_data_i    (csr_write2_data_i ),
 
-      .rd_satp_valid_i  (1'b1             ),
-      .rd_satp_data_o   (satp_o           )
+      .write3_valid_i   (csr_write3_valid_i),
+      .write3_addr_i    (csr_write3_addr_i ),
+      .write3_data_i    (csr_write3_data_i ),
+
+      .read0_valid_i    (csr_read0_valid_i ),
+      .read0_addr_i     (csr_read0_addr_i  ),
+      .read0_data_o     (csr_read0_data_o  ),
+
+      .satp_mode_o      (satp_mode_o       ),
+      .satp_ppn_o       (satp_ppn_o        )
     );
 
 

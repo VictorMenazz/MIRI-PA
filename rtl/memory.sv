@@ -7,14 +7,14 @@ module memory
     import astuto_pkg::*;
     #()
 (
-    input wire logic                       clk_i,        // Clock signal
-    input wire logic                       rst_ni,       // Active-low reset
+    input wire logic                       clk_i,
+    input wire logic                       rst_ni,
 
     input wire logic                       valid_i,
     input wire logic                       word_access_i,
     input wire logic [VADDR_W-1:0]         addr_i,
 
-    input wire logic                       wr_op_i, // It's a write operation
+    input wire logic                       wr_op_i,           // It's a write operation
     input wire logic [RV32-1:0]            wr_data_i,
 
     output var logic                       rd_valid_o,
@@ -25,22 +25,31 @@ module memory
     output var logic                       mem_req_wr_o,      // Request is a write
     output var logic [MEM_LINE_W-1:0]      mem_req_wr_data_o, // Data input for writing to registers
 
-    input wire logic                       mem_res_valid_i,  // Valid response
-    input wire logic [MEM_LINE_ADDR_W-1:0] mem_res_addr_i,   // Addres output
+    input wire logic                       mem_res_valid_i,   // Valid response
+    input wire logic [MEM_LINE_ADDR_W-1:0] mem_res_addr_i,    // Addres output
     input wire logic [MEM_LINE_W-1:0]      mem_res_data_i,    // Data output for reading from registers
 
-    input wire logic [RV32-1:0]            satp_i
+    output var logic                       csr_write2_valid_o,
+    output var logic [CSR_ADDR_W-1:0]      csr_write2_addr_o,
+    output var logic [REG_W-1:0]           csr_write2_data_o,
+
+    output var logic                       csr_write3_valid_o,
+    output var logic [CSR_ADDR_W-1:0]      csr_write3_addr_o,
+    output var logic [REG_W-1:0]           csr_write3_data_o,
+
+    input wire logic                       satp_mode_i,       // 0 -> supervisor, 1 -> user (tlb enabled)
+    input wire logic [SATP_PPN_W-1:0]      satp_ppn_i         // offset to translate adress
 );
 
-    logic                        cache_hit;
-    logic [CACHE_LINE_W-1:0]     cache_data;
-    logic [CACHE_LINE_W-1:0]     wr_data;
-    logic [CACHE_LINE_BYTES-1:0] wr_en_st;
-    logic [CACHE_LINE_BYTES-1:0] wr_enable;
-    logic [3:0]                  byte_offset;
+    logic                             cache_hit;
+    logic [CACHE_LINE_W-1:0]          cache_data;
+    logic [CACHE_LINE_W-1:0]          wr_data;
+    logic [CACHE_LINE_BYTES-1:0]      wr_en_st;
+    logic [CACHE_LINE_BYTES-1:0]      wr_enable;
+    logic [3:0]                       byte_offset;
 
     // Internal logic to the cache
-    assign wr_enable = CACHE_LINE_BYTES'(mem_res_valid_i);
+    assign wr_enable   = CACHE_LINE_BYTES'(mem_res_valid_i);
     assign byte_offset = addr_i[3:0];
 
     // Internal signals
@@ -51,7 +60,6 @@ module memory
     logic                             tlb_hit;
     logic                             page_fault;
     logic                             valid_paddr_ptw;
-    logic                             supervisor_mode;
 
     logic                             tlb_write_valid;
     logic [(VADDR_W-PAGE_SIZE_W)-1:0] tlb_write_addr;
@@ -96,11 +104,9 @@ module memory
 
         .tlb_miss_i     (~tlb_hit       ),
         .vaddr_i        (addr_i         ),
-        .satp_i         (satp_i         ),
+        .satp_ppn_i     (satp_ppn_i     ),
         .valid_paddr_o  (valid_paddr_ptw),
         .paddr_o        (paddr_ptw      ),
-
-        .supervisor_o   (supervisor_mode),
 
         .tlb_wr_valid_o (tlb_write_valid),
         .tlb_wr_vpn_o   (tlb_write_addr ),

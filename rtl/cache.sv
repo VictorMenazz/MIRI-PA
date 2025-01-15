@@ -30,7 +30,7 @@ module cache
 
     // Local parameters for address decoding
     localparam SET_INDEX_W     = $clog2(SETS);                  // Bits for set index
-    localparam OFFSET_W        = $clog2(CACHE_L_B);             // Bits for offset within a cache line
+    localparam OFFSET_W        = ($clog2(CACHE_L_B)) ? $clog2(CACHE_L_B) : $clog2(CACHE_L_B) + 1; // Bits for offset within a cache line
     localparam TAG_W           = MEM_LINE_ADDR_W - OFFSET_W;    // Bits for tag
     localparam SAFE_CLOG2_WAYS = (WAYS > 1) ? $clog2(WAYS) : 1;
 

@@ -29,18 +29,16 @@ module fetch
         input wire logic [RV32-1:0]            mem_res_addr_i,    // Addres output
         input wire logic [MEM_LINE_W-1:0]      mem_res_data_i,    // Data output for reading from registers
 
-        output var logic                       wr_rm_valid_o,
-        output var logic [1:0]                 wr_rm_o,
-        output var logic [REG_W-1:0]           wr_rm_data_o,
+        output var logic                       csr_write0_valid_o,
+        output var logic [CSR_ADDR_W-1:0]      csr_write0_addr_o,
+        output var logic [REG_W-1:0]           csr_write0_data_o,
 
-        output var logic                       rd_rm_valid_o,
-        output var logic [1:0]                 rd_rm_o,
-        input wire logic [REG_W-1:0]           rd_rm_data_i,
+        output var logic                       csr_write1_valid_o,
+        output var logic [CSR_ADDR_W-1:0]      csr_write1_addr_o,
+        output var logic [REG_W-1:0]           csr_write1_data_o,
 
-        output var logic                       wr_satp_valid_o,
-        output var logic [REG_W-1:0]           wr_satp_data_o,
-
-        input wire logic [RV32-1:0]            satp_i             // offset to translate adress
+        input wire logic                       satp_mode_i,       // 0 -> supervisor, 1 -> user (tlb enabled)
+        input wire logic [SATP_PPN_W-1:0]      satp_ppn_i         // offset to translate adress
     );
 
     logic [RV32-1:0]  pc_q, pc_d;
@@ -61,7 +59,6 @@ module fetch
     logic                             tlb_hit;
     logic                             page_fault;
     logic                             valid_paddr_ptw;
-    logic                             supervisor_mode;
 
     logic                             tlb_write_valid;
     logic [(VADDR_W-PAGE_SIZE_W)-1:0] tlb_write_addr;
@@ -113,11 +110,9 @@ module fetch
 
         .tlb_miss_i     (~tlb_hit       ),
         .vaddr_i        (pc_q           ),
-        .satp_i         (satp_i         ),
+        .satp_ppn_i     (satp_ppn_i     ),
         .valid_paddr_o  (valid_paddr_ptw),
         .paddr_o        (paddr_ptw      ),
-
-        .supervisor_o   (supervisor_mode),
 
         .tlb_wr_valid_o (tlb_write_valid),
         .tlb_wr_vpn_o   (tlb_write_addr ),

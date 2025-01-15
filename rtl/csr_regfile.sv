@@ -9,60 +9,124 @@ module csr_regfile
         input wire                        clk_i,
         input wire                        rst_ni,
 
-        input wire logic                  wr_rm_valid_i,
-        input wire logic [1:0]            wr_rm_i,
-        input wire logic [REG_W-1:0]      wr_rm_data_i,
+        input wire logic                  write0_valid_i,
+        input wire logic [CSR_ADDR_W-1:0] write0_addr_i,
+        input wire logic [REG_W-1:0]      write0_data_i,
 
-        input wire logic                  rd_rm_valid_i,
-        input wire logic [1:0]            rd_rm_i,
-        output var logic [REG_W-1:0]      rd_rm_data_o,
+        input wire logic                  write1_valid_i,
+        input wire logic [CSR_ADDR_W-1:0] write1_addr_i,
+        input wire logic [REG_W-1:0]      write1_data_i,
 
-        input wire logic                  wr_satp_valid_i,
-        input wire logic [REG_W-1:0]      wr_satp_data_i,
+        input wire logic                  write2_valid_i,
+        input wire logic [CSR_ADDR_W-1:0] write2_addr_i,
+        input wire logic [REG_W-1:0]      write2_data_i,
 
-        input wire logic                  rd_satp_valid_i,
-        output var logic [REG_W-1:0]      rd_satp_data_o
+        input wire logic                  write3_valid_i,
+        input wire logic [CSR_ADDR_W-1:0] write3_addr_i,
+        input wire logic [REG_W-1:0]      write3_data_i,
+
+        input wire logic                  read0_valid_i,
+        input wire logic [CSR_ADDR_W-1:0] read0_addr_i,
+        output var logic [REG_W-1:0]      read0_data_o,
+
+        output var logic                  satp_mode_o,
+        output var logic [SATP_PPN_W-1:0] satp_ppn_o
     );
 
-    logic [3:0][REG_W-1:0] rm_d, rm_q;
-    logic [REG_W-1:0]      satp_d, satp_q;
+    /* Special registers
+     * - MCAUSE:
+     *      --> [31] 1: Interrupt 0: Exception
+     *      --> [30:0] Exception code:
+     *                  0: Instruction address misaligned
+     *                  2: Illegal instruction
+     *                  5: Store/AMO address misaligned
+     *                  11: Environment call from Machine mode
+     * - MTVAL:
+     *      --> [31:0] : - Faulting address (for address faults like page faults or misaligned access)
+     *                   - Faulting instruction (for illegal instructions)
+     * - MEPC:
+     *      --> [31:0] Holds the PC
+     * - SATP:
+     *      --> [31] 0: supervisor mode (no translation)
+     *               1: TLB enabled
+     *      --> [30:22] : Address Space Identifier
+     *      --> [21:0] : PPN - Physical Page Number
+     */
+    logic [REG_W-1:0] mcause_d, mcause_q;
+    logic [REG_W-1:0] mtval_d, mtval_q;
+    logic [REG_W-1:0] mepc_d, mepc_q;
+    logic [REG_W-1:0] satp_d, satp_q;
 
-    always_comb begin: rd_rm_logic
-        rd_rm_data_o = '0;
-        if(rd_rm_valid_i) begin
-            rd_rm_data_o = rm_q[rd_rm_i];
+    always_comb begin: write_logic
+        mcause_d = mcause_q;
+        mtval_d  = mtval_q;
+        mepc_d   = mepc_q;
+        satp_d   = satp_q;
+
+        if(write0_valid_i) begin
+            unique case (write0_addr_i)
+                CSR_MCAUSE: mcause_d = write0_data_i;
+                CSR_MTVAL:  mtval_d  = write0_data_i;
+                CSR_MEPC:   mepc_d   = write0_data_i;
+                default:    satp_d   = write0_data_i;
+            endcase
+        end
+
+        if(write1_valid_i) begin
+            unique case (write1_addr_i)
+                CSR_MCAUSE: mcause_d = write1_data_i;
+                CSR_MTVAL:  mtval_d  = write1_data_i;
+                CSR_MEPC:   mepc_d   = write1_data_i;
+                default:    satp_d   = write1_data_i;
+            endcase
+        end
+
+        if(write2_valid_i) begin
+            unique case (write2_addr_i)
+                CSR_MCAUSE: mcause_d = write2_data_i;
+                CSR_MTVAL:  mtval_d  = write2_data_i;
+                CSR_MEPC:   mepc_d   = write2_data_i;
+                default:    satp_d   = write2_data_i;
+            endcase
+        end
+
+        if(write3_valid_i) begin
+            unique case (write3_addr_i)
+                CSR_MCAUSE: mcause_d = write3_data_i;
+                CSR_MTVAL:  mtval_d  = write3_data_i;
+                CSR_MEPC:   mepc_d   = write3_data_i;
+                default:    satp_d   = write3_data_i;
+            endcase
         end
     end
 
-    always_comb begin: rd_satp_logic
-        rd_satp_data_o = '0;
-        if(rd_satp_valid_i) begin
-            rd_satp_data_o = satp_q;
+    always_comb begin: read_logic
+        read0_data_o = '0;
+
+        if(read0_valid_i) begin
+            unique case (read0_addr_i)
+                CSR_MCAUSE: read0_data_o = mcause_q;
+                CSR_MTVAL:  read0_data_o = mtval_q;
+                CSR_MEPC:   read0_data_o = mepc_q;
+                default:    read0_data_o = satp_q;
+            endcase
         end
     end
 
-    always_comb begin: update_rm_data_logic
-        rm_d = rm_q;
-        if(wr_rm_valid_i) begin
-            rm_d[wr_rm_i] = wr_rm_data_i;
-        end
-    end
-
-    always_comb begin: update_satp_data_logic
-        satp_d = satp_q;
-        if(wr_satp_valid_i) begin
-            satp_d = wr_satp_data_i;
-        end
-    end
+    assign satp_mode_o = satp_q[SATP_MODE];
+    assign satp_ppn_o  = satp_q[SATP_PPN_W-1:0];
 
     always_ff @(posedge clk_i or negedge rst_ni) begin : proc_ffs
 	    if (~rst_ni) begin
-	        rm_q   <= '0;
-            satp_q <= 16'h8000;
-	    end else if (wr_rm_valid_i) begin
-	        rm_q   <= rm_d;
-        end else if (wr_satp_valid_i) begin
-            satp_q <= satp_d;
+	        mcause_q <= '0;
+            mtval_q  <= '0;
+            mepc_q   <= '0;
+            satp_q   <= 32'h80008000;
+	    end else begin
+            mcause_q <= mcause_d;
+            mtval_q  <= mtval_d;
+            mepc_q   <= mepc_d;
+            satp_q   <= satp_d;
         end
     end
 

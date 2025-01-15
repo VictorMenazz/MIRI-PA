@@ -46,6 +46,16 @@ package astuto_pkg;
     parameter int unsigned NUM_REGS_W = $clog2(NUM_REGS);
     parameter int unsigned REG_W = RV32;
 
+    /* CSR REGFILE */
+    // CSR addresses for RV32 (Standard)
+    parameter int unsigned CSR_ADDR_W  = 12;
+    parameter int unsigned CSR_MCAUSE  = 12'h342;
+    parameter int unsigned CSR_MTVAL   = 12'h343;
+    parameter int unsigned CSR_MEPC    = 12'h341;
+    parameter int unsigned CSR_SATP    = 12'h180;
+    parameter int unsigned SATP_MODE   = 31;
+    parameter int unsigned SATP_PPN_W  = 22;
+
     /* CACHE */
     parameter int unsigned NUM_WAYS = 1;
     parameter int unsigned CACHE_LINES = 4;
@@ -64,7 +74,7 @@ package astuto_pkg;
 
     /* TLB */
     parameter int unsigned TLB_SETS  = 4;  // Number of sets
-    parameter int unsigned TLB_WAYS  = 4;  // Associativity
+    parameter int unsigned TLB_WAYS  = 1;  // Associativity
     parameter int unsigned TLB_TAG_W = 20; // VPN size
     parameter int unsigned TLB_PPN_W = 8;  // PPN size
 

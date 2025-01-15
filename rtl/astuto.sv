@@ -32,19 +32,12 @@ module astuto
     logic [MEM_LINE_ADDR_W-1:0] npc;
     logic                       npc_val, flush;
 
+    logic                       csr_write0_valid, csr_write1_valid, csr_write2_valid, csr_write3_valid;
+    logic [CSR_ADDR_W-1:0]      csr_write0_addr, csr_write1_addr, csr_write2_addr, csr_write3_addr;
+    logic [REG_W-1:0]           csr_write0_data, csr_write1_data, csr_write2_data, csr_write3_data;
 
-    logic                       wr_rm_valid, fetch_wr_rm_valid, mem_st_wr_rm_valid;
-    logic [1:0]                 wr_rm, fetch_wr_rm, mem_st_wr_rm;
-    logic [REG_W-1:0]           wr_rm_data, fetch_wr_rm_data, mem_st_wr_rm_data;
-    logic                       rd_rm_valid, fetch_rd_rm_valid, mem_st_rd_rm_valid;
-    logic [1:0]                 rd_rm, fetch_rd_rm, mem_st_rd_rm;
-    logic [REG_W-1:0]           rd_rm_data, fetch_rd_rm_data, mem_st_rd_rm_data;
-
-    /*SHOULD WE DELETE THESE PORTS?*/
-    logic                       wr_satp_valid, fetch_wr_satp_valid, mem_st_wr_satp_valid;
-    logic [REG_W-1:0]           wr_satp_data, fetch_wr_satp_data, mem_st_wr_satp_data;
-
-    logic [RV32-1:0]            satp;
+    logic                       satp_mode;
+    logic [SATP_PPN_W-1:0]      satp_ppn;
 
     //internal signals for memory request and response
     mem_req_t  i_mem_req, d_mem_req;
@@ -74,18 +67,16 @@ module astuto
       .mem_res_addr_i    (i_mem_res.addr              ),
       .mem_res_data_i    (i_mem_res.data              ),
 
-      .wr_rm_valid_o     (fetch_wr_rm_valid           ),
-      .wr_rm_o           (fetch_wr_rm                 ),
-      .wr_rm_data_o      (fetch_wr_rm_data            ),
+      .csr_write0_valid_o(csr_write0_valid            ),
+      .csr_write0_addr_o (csr_write0_addr             ),
+      .csr_write0_data_o (csr_write0_data             ),
 
-      .rd_rm_valid_o     (fetch_rd_rm_valid           ),
-      .rd_rm_o           (fetch_rd_rm                 ),
-      .rd_rm_data_i      (fetch_rd_rm_data            ),
+      .csr_write1_valid_o(csr_write1_valid            ),
+      .csr_write1_addr_o (csr_write1_addr             ),
+      .csr_write1_data_o (csr_write1_data             ),
 
-      .wr_satp_valid_o   (fetch_wr_satp_valid         ),
-      .wr_satp_data_o    (fetch_wr_satp_data          ),
-
-      .satp_i            (satp                        )
+      .satp_mode_i       (satp_mode                   ),
+      .satp_ppn_i        (satp_ppn                    )
     );
 
     decode #() decode_stage
@@ -102,18 +93,28 @@ module astuto
 
       .dec_instr_o          (instr_dec_ex                ),
 
-      .wr_rm_valid_i        (wr_rm_valid                 ),
-      .wr_rm_i              (wr_rm                       ),
-      .wr_rm_data_i         (wr_rm_data                  ),
+      .csr_write0_valid_i   (csr_write0_valid            ),
+      .csr_write0_addr_i    (csr_write0_addr             ),
+      .csr_write0_data_i    (csr_write0_data             ),
 
-      .rd_rm_valid_i        (rd_rm_valid                 ),
-      .rd_rm_i              (rd_rm                       ),
-      .rd_rm_data_o         (rd_rm_data                  ),
+      .csr_write1_valid_i   (csr_write1_valid            ),
+      .csr_write1_addr_i    (csr_write1_addr             ),
+      .csr_write1_data_i    (csr_write1_data             ),
 
-      .wr_satp_valid_i      (wr_satp_valid               ),
-      .wr_satp_data_i       (wr_satp_data                ),
+      .csr_write2_valid_i   (csr_write2_valid            ),
+      .csr_write2_addr_i    (csr_write2_addr             ),
+      .csr_write2_data_i    (csr_write2_data             ),
 
-      .satp_o               (satp                        )
+      .csr_write3_valid_i   (csr_write3_valid            ),
+      .csr_write3_addr_i    (csr_write3_addr             ),
+      .csr_write3_data_i    (csr_write3_data             ),
+
+      .csr_read0_valid_i    (),
+      .csr_read0_addr_i     (),
+      .csr_read0_data_o     (),
+
+      .satp_mode_o          (satp_mode                   ),
+      .satp_ppn_o           (satp_ppn                    )
     );
 
     execute #() execute_stage (
@@ -129,15 +130,15 @@ module astuto
         .clk_i             (clk_i          ),
         .rst_ni            (rst_ni         ),
 
-        .valid_i(),
-        .word_access_i(),
-        .addr_i(),
+        .valid_i           (),
+        .word_access_i     (),
+        .addr_i            (),
 
-        .wr_op_i(),
-        .wr_data_i(),
+        .wr_op_i           (),
+        .wr_data_i         (),
 
-        .rd_valid_o(),
-        .rd_data_o(),
+        .rd_valid_o        (),
+        .rd_data_o         (),
 
         .mem_req_valid_o   (d_mem_req.valid),
         .mem_req_addr_o    (d_mem_req.addr ),
@@ -148,7 +149,16 @@ module astuto
         .mem_res_addr_i    (d_mem_res.addr ),
         .mem_res_data_i    (d_mem_res.data ),
 
-        .satp_i            (satp           )
+        .csr_write2_valid_o(csr_write2_valid),
+        .csr_write2_addr_o (csr_write2_addr ),
+        .csr_write2_data_o (csr_write2_data ),
+
+        .csr_write3_valid_o(csr_write3_valid),
+        .csr_write3_addr_o (csr_write3_addr ),
+        .csr_write3_data_o (csr_write3_data ),
+
+        .satp_mode_i       (satp_mode      ),
+        .satp_ppn_i        (satp_ppn       )
     );
 
     always_comb begin: mem_req_logic
@@ -208,38 +218,6 @@ module astuto
                 d_mem_res.addr  = res_addr_i;
                 d_mem_res.data  = res_data_i;
             end
-        end
-    end
-
-    always_comb begin: wr_rm_ports_logic
-        wr_rm_valid = '0;
-        wr_rm       = '0;
-        wr_rm_data  = '0;
-
-        if(fetch_wr_rm_valid) begin
-            wr_rm_valid = fetch_wr_rm_valid;
-            wr_rm       = fetch_wr_rm;
-            wr_rm_data  = fetch_wr_rm_data;
-        end
-    end
-
-    always_comb begin: rd_rm_ports_logic
-        rd_rm_valid = '0;
-        rd_rm       = '0;
-
-        if(fetch_rd_rm_valid) begin
-            rd_rm_valid = fetch_rd_rm_valid;
-            rd_rm       = fetch_rd_rm;
-        end
-    end
-
-    always_comb begin: wr_satp_ports_logic
-        wr_satp_valid = '0;
-        wr_satp_data  = '0;
-
-        if(wr_satp_valid) begin
-            wr_satp_valid = fetch_wr_satp_valid;
-            wr_satp_data  = fetch_wr_satp_data;
         end
     end
 

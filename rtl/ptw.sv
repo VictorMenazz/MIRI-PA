@@ -8,16 +8,14 @@ module page_table_walker
     import astuto_pkg::*;
     #()
 (
-    input wire logic                clk_i,
-    input wire logic                rst_ni,
+    input wire logic                  clk_i,
+    input wire logic                  rst_ni,
 
-    input wire logic                tlb_miss_i,     // Request valid signal
-    input wire logic [VADDR_W-1:0]  vaddr_i,        // Virtual address input
-    input wire logic [RV32:0]       satp_i,         // SATP register holding the displacement
-    output var logic                valid_paddr_o,  // Physical address output
-    output var logic [PADDR_W-1:0]  paddr_o,        // Physical address output
-
-    output var logic                supervisor_o,
+    input wire logic                  tlb_miss_i,     // Request valid signal
+    input wire logic [VADDR_W-1:0]    vaddr_i,        // Virtual address input
+    input wire logic [SATP_PPN_W-1:0] satp_ppn_i,     // SATP register holding the displacement
+    output var logic                  valid_paddr_o,  // Physical address output
+    output var logic [PADDR_W-1:0]    paddr_o,        // Physical address output
 
     // TLB Update Interface
     output var logic                          tlb_wr_valid_o, // Write enable for TLB
@@ -26,8 +24,8 @@ module page_table_walker
 );
 
     // TLB miss handler state machine
-    typedef enum logic [1:0] {
-        IDLE_ST, TRANSLATE_ST, END_ST
+    typedef enum logic {
+        IDLE_ST, TRANSLATE_ST
     } state_t;
     state_t state_n, state_r;
 
@@ -42,9 +40,6 @@ module page_table_walker
                 end
             end
             TRANSLATE_ST: begin
-                state_n = END_ST;
-            end
-            END_ST: begin
                 state_n = IDLE_ST;
             end
             default: state_n = IDLE_ST;
@@ -57,23 +52,13 @@ module page_table_walker
         tlb_wr_data_o  = '0;
         valid_paddr_o  = '0;
         paddr_o        = '0;
-        supervisor_o   = '0;
 
         case(state_r)
-            IDLE_ST: begin
-                if (tlb_miss_i) begin
-                    supervisor_o = 1'b1;
-                end
-            end
             TRANSLATE_ST: begin
-                supervisor_o   = 1'b1;
-                paddr_o        = vaddr_i + satp_i[19:0];
+                paddr_o        = vaddr_i + satp_ppn_i;
                 tlb_wr_valid_o = 1'b1;
                 tlb_wr_vpn_o   = vaddr_i[31:12];
                 tlb_wr_data_o  = paddr_o[19:12];
-            end
-            END_ST: begin
-                supervisor_o  = 1'b0;
             end
             default: begin
                 tlb_wr_valid_o = '0;
@@ -81,7 +66,6 @@ module page_table_walker
                 tlb_wr_data_o  = '0;
                 valid_paddr_o  = '0;
                 paddr_o        = '0;
-                supervisor_o   = '0;
             end
         endcase
     end
