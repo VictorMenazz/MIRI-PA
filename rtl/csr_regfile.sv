@@ -121,7 +121,7 @@ module csr_regfile
 	        mcause_q <= '0;
             mtval_q  <= '0;
             mepc_q   <= '0;
-            satp_q   <= 32'h80008000;
+            satp_q   <= 32'h80008000; //PUT '0 when OS implemented
 	    end else begin
             mcause_q <= mcause_d;
             mtval_q  <= mtval_d;

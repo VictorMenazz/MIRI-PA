@@ -29,14 +29,6 @@ module fetch
         input wire logic [RV32-1:0]            mem_res_addr_i,    // Addres output
         input wire logic [MEM_LINE_W-1:0]      mem_res_data_i,    // Data output for reading from registers
 
-        output var logic                       csr_write0_valid_o,
-        output var logic [CSR_ADDR_W-1:0]      csr_write0_addr_o,
-        output var logic [REG_W-1:0]           csr_write0_data_o,
-
-        output var logic                       csr_write1_valid_o,
-        output var logic [CSR_ADDR_W-1:0]      csr_write1_addr_o,
-        output var logic [REG_W-1:0]           csr_write1_data_o,
-
         input wire logic                       satp_mode_i,       // 0 -> supervisor, 1 -> user (tlb enabled)
         input wire logic [SATP_PPN_W-1:0]      satp_ppn_i         // offset to translate adress
     );
@@ -95,7 +87,7 @@ module fetch
         paddr = '0;
 
         unique casez ({satp_mode_i, tlb_hit, valid_paddr_ptw})
-            {1'b1, 1'b?, 1'b?}: paddr = addr_i[PADDR_W-1:0];
+            {1'b1, 1'b?, 1'b?}: paddr = pc_q[PADDR_W-1:0];
             {1'b0, 1'b1, 1'b?}: paddr = {paddr_tlb, page_offset};
             {1'b0, 1'b0, 1'b1}: paddr = {paddr_ptw, page_offset};
             default: paddr = '0;
@@ -191,23 +183,6 @@ module fetch
             pc_d = pc_q;
         else
             pc_d = pc_q + 32'd4;
-    end
-
-    // EXCEPTIONS
-    always_comb begin
-        csr_write0_valid_o = '0;
-        csr_write0_addr_o  = '0;
-        csr_write0_data_o  = '0;
-
-        csr_write1_valid_o = '0;
-        csr_write1_addr_o  = '0;
-        csr_write1_data_o  = '0;
-
-        if (exception_i) begin
-            //MEPC
-
-            //SATP
-        end
     end
 
     always_ff @(posedge clk_i or negedge rst_ni)begin : proc_ffs

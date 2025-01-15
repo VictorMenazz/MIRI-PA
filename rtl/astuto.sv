@@ -67,14 +67,6 @@ module astuto
       .mem_res_addr_i    (i_mem_res.addr              ),
       .mem_res_data_i    (i_mem_res.data              ),
 
-      .csr_write0_valid_o(csr_write0_valid            ),
-      .csr_write0_addr_o (csr_write0_addr             ),
-      .csr_write0_data_o (csr_write0_data             ),
-
-      .csr_write1_valid_o(csr_write1_valid            ),
-      .csr_write1_addr_o (csr_write1_addr             ),
-      .csr_write1_data_o (csr_write1_data             ),
-
       .satp_mode_i       (satp_mode                   ),
       .satp_ppn_i        (satp_ppn                    )
     );
@@ -93,6 +85,7 @@ module astuto
 
       .dec_instr_o          (instr_dec_ex                ),
 
+      /* ROB CONNECTIONS and for csrrw */
       .csr_write0_valid_i   (csr_write0_valid            ),
       .csr_write0_addr_i    (csr_write0_addr             ),
       .csr_write0_data_i    (csr_write0_data             ),
@@ -108,7 +101,7 @@ module astuto
       .csr_write3_valid_i   (csr_write3_valid            ),
       .csr_write3_addr_i    (csr_write3_addr             ),
       .csr_write3_data_i    (csr_write3_data             ),
-
+      /*csrrw*/
       .csr_read0_valid_i    (),
       .csr_read0_addr_i     (),
       .csr_read0_data_o     (),
@@ -148,14 +141,6 @@ module astuto
         .mem_res_valid_i   (d_mem_res.valid),
         .mem_res_addr_i    (d_mem_res.addr ),
         .mem_res_data_i    (d_mem_res.data ),
-
-        .csr_write2_valid_o(csr_write2_valid),
-        .csr_write2_addr_o (csr_write2_addr ),
-        .csr_write2_data_o (csr_write2_data ),
-
-        .csr_write3_valid_o(csr_write3_valid),
-        .csr_write3_addr_o (csr_write3_addr ),
-        .csr_write3_data_o (csr_write3_data ),
 
         .satp_mode_i       (satp_mode      ),
         .satp_ppn_i        (satp_ppn       )
