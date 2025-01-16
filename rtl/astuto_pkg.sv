@@ -65,13 +65,6 @@ package astuto_pkg;
     parameter int unsigned WAYS_W = $clog2(NUM_WAYS);
     parameter int unsigned TAG_W = PADDR_W - INDEX_W - OFFSET_W;
 
-    typedef struct packed {
-        logic                    valid;
-        logic                    dirty;
-        logic [TAG_W-1:0]        tag;
-        logic [CACHE_LINE_W-1:0] data;
-    } cache_line_t;
-
     /* TLB */
     parameter int unsigned TLB_SETS  = 4;  // Number of sets
     parameter int unsigned TLB_WAYS  = 1;  // Associativity
