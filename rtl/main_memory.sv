@@ -23,7 +23,8 @@ module main_memory
 );
     // Define a 32-bit addressable array of 524288 memory positions
     // Each address is 32 bits wide
-    logic [MEM_LINE_W-1:0] data [MEM_SIZE_LINES];
+    //logic [MEM_LINE_W-1:0] data [MEM_SIZE_LINES];
+    logic [31:0] data [MEM_SIZE_LINES];
 
     //Internal logic
     logic                       req_valid;
@@ -44,7 +45,7 @@ module main_memory
 
         .mem_req_valid_i   (req_valid_i   ),
         .mem_req_i_cache_i (req_i_cache_i ),
-        .mem_req_addr_i    (req_addr_i    ),
+        .mem_req_addr_i    (req_addr_i[MEM_LINE_ADDR_W-1:2]),
         .mem_req_wr_i      (req_wr_i      ),
         .mem_req_wr_data_i (req_wr_data_i ),
 
@@ -61,9 +62,10 @@ module main_memory
 
         .mem_res_valid_o   (res_valid_o   ),
         .mem_res_i_cache_o (res_i_cache_o ),
-        .mem_res_addr_o    (res_addr_o    ),
+        .mem_res_addr_o    (res_addr_o[MEM_LINE_ADDR_W-1:2]   ),
         .mem_res_data_o    (res_data_o    )
     );
+    assign res_addr_o[1:0] = 0;
 
     // Read data from the specified address
     // TODO: missaligned??
@@ -77,7 +79,10 @@ module main_memory
             res_valid   = req_valid;
             res_i_cache = req_i_cache;
             res_addr    = req_addr;
-            res_data    = data[MEM_SIZE_LINES_W'(req_addr)];
+            res_data[ 31: 0] = data[MEM_SIZE_LINES_W'(req_addr)];
+            res_data[ 63:32] = data[MEM_SIZE_LINES_W'(req_addr+1)];
+            res_data[ 95:64] = data[MEM_SIZE_LINES_W'(req_addr+2)];
+            res_data[127:96] = data[MEM_SIZE_LINES_W'(req_addr+3)];
         end
     end
 
@@ -85,7 +90,10 @@ module main_memory
     always_ff @(posedge clk_i or negedge rst_ni) begin
         if (req_valid & req_wr) begin
             // Write data to the specified address
-            data[MEM_SIZE_LINES_W'(req_addr)] <= req_wr_data;
+            data[MEM_SIZE_LINES_W'(req_addr)]   <= req_wr_data[ 31: 0];
+            data[MEM_SIZE_LINES_W'(req_addr+1)] <= req_wr_data[ 63:32];
+            data[MEM_SIZE_LINES_W'(req_addr+2)] <= req_wr_data[ 95:64];
+            data[MEM_SIZE_LINES_W'(req_addr+3)] <= req_wr_data[127:96];
         end
     end
 
