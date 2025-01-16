@@ -21,8 +21,6 @@ module astuto
         input wire logic [MEM_LINE_W-1:0]      res_data_i     // Data in from memory
     );
 
-    instr_t                     instr_dec_ex, instr_ex_wb;
-
     instr_t instr_dec_ex, instr_ex_wb, instr_ex_mul_wb;
     instr_t [NUM_COMPLETION_PORTS-1:0] completion_queues; // Completion ports
 
