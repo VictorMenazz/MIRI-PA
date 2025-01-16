@@ -11,6 +11,9 @@ module execute
         input var  instr_t          dec_instr_i,
         input wire logic            flush_i,
 
+        output var instr_t          instr_snoop_o,     // data computed in this cycle
+        output var instr_t          instr_mul_snoop_o,
+
         output var instr_t          instr_o,
         output var instr_t          instr_mul_o
     );
@@ -36,6 +39,16 @@ module execute
       .trans_id_o (trans_id_mult),
       .result_val_o (result_mult_val)
     );
+
+    always_comb begin
+        instr_snoop_o = dec_instr_i;
+        instr_snoop_o.rd_data       = result;
+        instr_snoop_o.completed     = (dec_instr_i.fu == ALU || dec_instr_i.fu == CTRL_FLOW) && dec_instr_i.valid;
+        instr_mul_snoop_o           = dec_instr_i;
+        instr_mul_snoop_o.trans_id  = trans_id_mult;
+        instr_mul_snoop_o.rd_data   = result_mult;
+        instr_mul_snoop_o.completed = result_mult_val;
+    end
 
 
     always_ff @(posedge clk_i or negedge rst_ni) begin

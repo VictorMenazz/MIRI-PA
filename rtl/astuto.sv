@@ -22,7 +22,9 @@ module astuto
     );
 
     instr_t instr_dec_ex, instr_ex_wb, instr_ex_mul_wb;
+    instr_t ex_snoop, ex_mul_snoop;
     instr_t [NUM_COMPLETION_PORTS-1:0] completion_queues; // Completion ports
+    instr_t [NUM_COMPLETION_PORTS-1:0] snoop_stages;
 
     logic rob_wr_completed, branch_val, rob_full, sb_valid, rob_stall;
     logic [5:0] rob_wb_rd;
@@ -85,6 +87,7 @@ module astuto
 
       .flush_i              (flush),
       .completion_queues_i  (completion_queues),
+      .snoop_stages_i       (snoop_stages),
 
       .dec_instr_o          (instr_dec_ex),
       .sb_valid_o           (sb_valid),
@@ -121,13 +124,15 @@ module astuto
     );
 
     execute #() execute_stage (
-      .clk_i        (clk_i       ),
-      .rst_ni       (rst_ni      ),
+      .clk_i              (clk_i       ),
+      .rst_ni             (rst_ni      ),
 
-      .dec_instr_i  (instr_dec_ex),
-      .flush_i      (flush),
-      .instr_o      (instr_ex_wb),
-      .instr_mul_o  (instr_ex_mul_wb)
+      .dec_instr_i        (instr_dec_ex),
+      .flush_i            (flush),
+      .instr_snoop_o      (ex_snoop),
+      .instr_mul_snoop_o  (ex_mul_snoop),
+      .instr_o            (instr_ex_wb),
+      .instr_mul_o        (instr_ex_mul_wb)
     );
 
     memory #() memory_stage (
@@ -206,6 +211,14 @@ module astuto
                                       default: 'b0
                                      };
     assign completion_queues[SIQ] = instr_ex_mul_wb;
+
+    assign snoop_stages[GIQ] = ex_snoop;
+    assign snoop_stages[MIQ] = '{op: ADD,
+                                      fu: NOP,
+                                      ex: '{default: '0},
+                                      default: 'b0
+                                     };
+    assign snoop_stages[SIQ] = ex_mul_snoop;
 
     always_comb begin: mem_res_logic
         i_mem_res = '0;

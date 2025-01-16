@@ -7,7 +7,7 @@ run:
 	./obj_dir/Vtb_top
 
 waves: waves.fst
-	gtkwave waves.fst &
+	gtkwave waves.fst Complete.gtkw &
 
 clean:
 	rm -rf *.fst obj_dir

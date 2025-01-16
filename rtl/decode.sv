@@ -13,7 +13,8 @@ module decode
         input wire logic                  fetch_pc_valid_i,
 
         input wire logic                  flush_i,
-        input wire instr_t [NUM_COMPLETION_PORTS-1:0]   completion_queues_i,          // Completion ports
+        input wire instr_t [NUM_COMPLETION_PORTS-1:0]   completion_queues_i, // Completion ports
+        input wire instr_t [NUM_COMPLETION_PORTS-1:0]   snoop_stages_i,
 
         input wire logic                  csr_write0_valid_i,
         input wire logic [CSR_ADDR_W-1:0] csr_write0_addr_i,
@@ -59,7 +60,7 @@ module decode
 
     //TODO: csrrw, sret instructions
     //TODO: supervisor bit input to know if illegal instructions
-    decoder decode_stage
+    decoder decoder_i
     (
       .fetch_instruction_i  (fetch_instruction_i),
       .fetch_pc_i           (fetch_pc_i),
@@ -121,6 +122,7 @@ module decode
 
       .instruction_i      (dec_instr),
       .iq_i               (completion_queues_i),
+      .snoop_stages_i     (snoop_stages_i),
 
       .trans_id_o         (trans_id_rob_dec),
       .full_o             (rob_full_o),
@@ -142,14 +144,6 @@ module decode
       .exception_o        (exception_o)
     );
 
-    always_comb begin
-        dec_instr_o = dec_instr_q;
-        //dec_instr_o.valid = rob_stall_q && ~rob_stall_o ? 1 : dec_instr_q.valid; // we save a cycle because we already have the decoding done
-        dec_instr_o.valid = dec_instr_q.valid; // we save a cycle because we already have the decoding done
-        dec_instr_o.rs1_data = rob_stall_q && ~rob_stall_o ? rs1 : bypass_rsx_valid[0] ? bypass_rd : dec_instr_q.rs1_data;
-        dec_instr_o.rs2_data = rob_stall_q && ~rob_stall_o ? rs2 : bypass_rsx_valid[1] ? bypass_rd : dec_instr_q.rs2_data;
-    end
-
     always_ff @(posedge clk_i or negedge rst_ni) begin
         if (~rst_ni || flush_i) begin
 	        dec_instr_q <= '{op: ADD,
@@ -159,14 +153,12 @@ module decode
                             };
             rob_stall_q <= 0;
         end else begin
-            dec_instr_q          <= dec_instr;
-            dec_instr_q.trans_id <= trans_id_rob_dec;
-            //dec_instr_q.rs1_data <= bypass_rsx_valid[0] ? bypass_rd : rs1;
-            //dec_instr_q.rs2_data <= bypass_rsx_valid[1] ? bypass_rd : rs2;
-            dec_instr_q.rs1_data <= rs1;
-            dec_instr_q.rs2_data <= rs2;
+            dec_instr_o          <= dec_instr;
+            dec_instr_o.trans_id <= trans_id_rob_dec;
+            dec_instr_o.rs1_data <= bypass_rsx_valid[0] ? bypass_rd : rob_stall_q && ~rob_stall_o ? rs1 : dec_instr.rs1_data;
+            dec_instr_o.rs2_data <= bypass_rsx_valid[1] ? bypass_rd : rob_stall_q && ~rob_stall_o ? rs2 : dec_instr.rs2_data;
             if (rob_full_o || rob_stall_o) begin
-                dec_instr_q.valid    <= 0;
+                dec_instr_o.valid    <= 0;
             end
             rob_stall_q <= rob_stall_o;
         end

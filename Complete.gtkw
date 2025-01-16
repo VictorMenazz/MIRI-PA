@@ -1,15 +1,15 @@
 [*]
 [*] GTKWave Analyzer v3.3.86 (w)1999-2017 BSI
-[*] Thu Jan  9 20:19:54 2025
+[*] Thu Jan 16 15:36:42 2025
 [*]
 [dumpfile] "/home/albert/MIRI-PA/waves.fst"
-[dumpfile_mtime] "Thu Jan  9 20:08:26 2025"
-[dumpfile_size] 15858
+[dumpfile_mtime] "Thu Jan 16 15:29:26 2025"
+[dumpfile_size] 35030
 [savefile] "/home/albert/MIRI-PA/Complete.gtkw"
-[timestart] 783
+[timestart] 608
 [size] 1920 1057
 [pos] -1929 -32
-*-10.168302 5958 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+*-10.168302 5018 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
 [treeopen] tb_top.
 [treeopen] tb_top.dut.
 [treeopen] tb_top.dut.i_astuto_core.
@@ -17,8 +17,10 @@
 [treeopen] tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.
 [treeopen] tb_top.dut.i_astuto_core.decode_stage.rob_i.
 [treeopen] tb_top.dut.i_astuto_core.execute_stage.
+[treeopen] tb_top.dut.i_astuto_core.execute_stage.alu_i.
 [treeopen] tb_top.dut.i_astuto_core.fetch_stage.
 [treeopen] tb_top.dut.i_astuto_core.fetch_stage.i_instr_cache.
+[treeopen] tb_top.dut.i_astuto_core.memory_stage.
 [treeopen] tb_top.dut.i_main_memory.
 [treeopen] tb_top.dut.i_main_memory.i_mem_latency.response_queue_logic.
 [sst_width] 354
@@ -28,21 +30,35 @@
 @28
 tb_top.dut.i_astuto_core.fetch_stage.clk_i
 tb_top.rst_n
+@800200
+-Stages
+@22
+[color] 6
+tb_top.dut.i_astuto_core.fetch_stage.instruction_pc_o[31:0]
+@28
+[color] 3
+tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.trans_id[2:0]
+[color] 7
+tb_top.dut.i_astuto_core.execute_stage.instr_o.trans_id[2:0]
+[color] 5
+tb_top.dut.i_astuto_core.execute_stage.instr_mul_o.trans_id[2:0]
+@200
+-Mem
+@28
+[color] 2
+tb_top.dut.i_astuto_core.decode_stage.rob_i.rob_head.trans_id[2:0]
+@1000200
+-Stages
 @c00200
 -Fetch
-@22
-tb_top.dut.i_astuto_core.fetch_stage.pc_q[15:0]
 @200
 -Fetch
 @22
 tb_top.dut.i_astuto_core.fetch_stage.instruction_o[31:0]
-tb_top.dut.i_astuto_core.fetch_stage.instruction_pc_o[15:0]
 @28
 tb_top.dut.i_astuto_core.fetch_stage.instruction_val_o
 @200
 -Fetch to mem
-@22
-tb_top.dut.i_astuto_core.fetch_stage.mem_req_addr_o[15:0]
 @28
 tb_top.dut.i_astuto_core.fetch_stage.mem_req_valid_o
 @22
@@ -52,7 +68,6 @@ tb_top.dut.i_astuto_core.fetch_stage.mem_req_wr_o
 @200
 -Mem to Fetch
 @22
-tb_top.dut.i_astuto_core.fetch_stage.mem_res_addr_i[15:0]
 tb_top.dut.i_astuto_core.fetch_stage.mem_res_data_i[127:0]
 @28
 tb_top.dut.i_astuto_core.fetch_stage.mem_res_valid_i
@@ -60,18 +75,6 @@ tb_top.dut.i_astuto_core.fetch_stage.mem_res_valid_i
 -Fetch
 @c00200
 -Pending requests
-@22
-tb_top.dut.i_astuto_core.i_mem_pen.addr[15:0]
-tb_top.dut.i_astuto_core.i_mem_pen.data[127:0]
-@28
-tb_top.dut.i_astuto_core.i_mem_pen.valid
-tb_top.dut.i_astuto_core.i_mem_pen.wr
-@22
-tb_top.dut.i_astuto_core.d_mem_pen.addr[15:0]
-tb_top.dut.i_astuto_core.d_mem_pen.data[127:0]
-@28
-tb_top.dut.i_astuto_core.d_mem_pen.valid
-tb_top.dut.i_astuto_core.d_mem_pen.wr
 @1401200
 -Pending requests
 @800200
@@ -97,14 +100,10 @@ tb_top.dut.i_astuto_core.fetch_stage.i_instr_cache.wr_mem_addr_i[15:0]
 tb_top.dut.i_astuto_core.fetch_stage.i_instr_cache.wr_data_i[127:0]
 @28
 tb_top.dut.i_astuto_core.fetch_stage.i_instr_cache.wr_valid_i
-@23
-tb_top.dut.i_astuto_core.fetch_stage.i_instr_cache.cache_mem_n[0][1].data[127:0]
 @22
+tb_top.dut.i_astuto_core.fetch_stage.i_instr_cache.cache_mem_n[0][1].data[127:0]
 tb_top.dut.i_astuto_core.fetch_stage.i_instr_cache.cache_mem_n[0][0].data[127:0]
 tb_top.dut.i_astuto_core.fetch_stage.i_instr_cache.cache_mem_r[0][0].data[127:0]
-tb_top.dut.i_astuto_core.fetch_stage.i_instr_cache.tag[11:0]
-@28
-tb_top.dut.i_astuto_core.fetch_stage.i_instr_cache.set_idx[1:0]
 @1000200
 -I-Cache
 @800200
@@ -170,7 +169,9 @@ tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.trans_id[2:0]
 @28
 [color] 3
 tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.valid
+[color] 1
 tb_top.dut.i_astuto_core.decode_stage.rob_stall_o
+[color] 1
 tb_top.dut.i_astuto_core.decode_stage.rob_stall_q
 @1000200
 -Dec_instruction
@@ -216,16 +217,37 @@ tb_top.dut.i_astuto_core.decode_stage.rob_i.stall_o
 @800200
 -Bypass
 @28
+[color] 2
 tb_top.dut.i_astuto_core.decode_stage.rob_i.bypass_rsx_valid_o[1:0]
 @22
+[color] 2
 tb_top.dut.i_astuto_core.decode_stage.rob_i.bypass_rd_data_o[31:0]
 @24
-tb_top.dut.i_astuto_core.decode_stage.rob_i.bypass_trans[2:0]
+[color] 2
 tb_top.dut.i_astuto_core.decode_stage.rob_i.instruction_i.trans_id[2:0]
 @28
-tb_top.dut.i_astuto_core.decode_stage.rob_i.bypass_valid
 tb_top.dut.i_astuto_core.decode_stage.rob_i.bypass_head
+[color] 3
+tb_top.dut.i_astuto_core.decode_stage.rob_i.bypass_valid
+@24
+[color] 3
+tb_top.dut.i_astuto_core.decode_stage.rob_i.bypass_trans[2:0]
+@28
+[color] 7
+tb_top.dut.i_astuto_core.decode_stage.rob_i.bypass_valid_snp
+@24
+[color] 7
+tb_top.dut.i_astuto_core.decode_stage.rob_i.bypass_trans_snp[2:0]
+@28
 tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[0].completed
+@22
+[color] 7
+tb_top.dut.i_astuto_core.decode_stage.rob_i.snoop_stages_i[0].rd_data[31:0]
+[color] 5
+tb_top.dut.i_astuto_core.decode_stage.rob_i.snoop_stages_i[1].rd_data[31:0]
+@23
+[color] 1
+tb_top.dut.i_astuto_core.decode_stage.rob_i.snoop_stages_i[2].rd_data[31:0]
 @c00200
 -distances
 @28
