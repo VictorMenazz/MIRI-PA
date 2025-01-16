@@ -35,6 +35,8 @@ module memory
 
     logic                             cache_hit;
     logic [RV32-1:0]                  addr_req_n, addr_req_r;
+    logic [MEM_LINE_ADDR_W-1:0]       req_addr;
+    logic                             cache_rd_valid;
     logic [CACHE_LINE_W-1:0]          cache_data;
     logic [CACHE_LINE_W-1:0]          wr_data;
     logic [CACHE_LINE_BYTES-1:0]      wr_en_st;
@@ -120,9 +122,9 @@ module memory
         .clk_i         (clk_i          ),
         .rst_ni        (rst_ni         ),
 
-        .rd_valid_i    (rd_valid_o     ),
+        .rd_valid_i    (cache_rd_valid ),
         .rd_mem_addr_i (paddr[15:0]    ),
-        .rd_addr_o     (mem_req_addr_o ),
+        .rd_addr_o     (req_addr       ),
         .rd_data_o     (cache_data     ),
 
         .wr_valid_i    (mem_res_valid_i),
@@ -141,10 +143,27 @@ module memory
 
         addr_req_n        = addr_req_r;
 
-        if (~cache_hit & (addr_req_r != paddr)) begin
+        if (~cache_hit & (addr_req_r != req_addr)) begin
             mem_req_valid_o = '1;
-            mem_req_addr_o  = RV32'(paddr);
-            addr_req_n = RV32'(paddr);
+            mem_req_addr_o  = RV32'(req_addr);
+            addr_req_n = RV32'(req_addr);
+        end
+    end
+
+    assign cache_rd_valid = valid_i & ~wr_op_i;
+
+    always_comb begin: rd_logic
+        rd_valid_o = '0;
+        rd_data_o  = '0;
+
+        if(cache_hit & cache_rd_valid) begin
+            rd_valid_o = cache_rd_valid;
+            if(word_access_i) begin
+                rd_data_o = cache_data[(byte_offset*8) +: 32];
+            end
+            else begin
+                rd_data_o = RV32'(cache_data[(byte_offset*8) +: 8]);
+            end
         end
     end
 
@@ -152,7 +171,7 @@ module memory
         wr_data  = '0;
         wr_en_st = '0;
 
-        if (valid_i) begin
+        if (valid_i & wr_op_i) begin
             if (word_access_i) begin
                 // Word access
                 wr_data[(byte_offset*8) +: 32] = wr_data_i;
