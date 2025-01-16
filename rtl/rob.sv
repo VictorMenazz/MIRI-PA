@@ -131,13 +131,15 @@ module rob
                 write2_addr_o  = CSR_MEPC;
                 write2_data_o  = rob_head.pc;
             end
-            if (rob_head.op == CSR_WRITE) begin
-                write3_valid_o = 1;
+            if (rob_head.op == CSR_WRITE || rob_head.op == CSR_SET) begin
+                write3_valid_o = rob_head.rs1_val;
                 write3_addr_o  = rob_head.imm[12:0];
                 write3_data_o  = rob_head.rs1_data;
-                read0_valid_o  = 1;
+                read0_valid_o  = rob_head.rd;
                 read0_addr_o   = rob_head.imm[12:0];
                 wr_rd_data_o   = read0_data_i;
+                if (rob_head.imm[12:0] == CSR_SATP & write3_valid_o)
+                    flush_o=1;
             end
             if (rob_head.op == SRET) begin
                 write3_valid_o = 1;

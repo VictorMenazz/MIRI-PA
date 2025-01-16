@@ -158,6 +158,16 @@ module decoder
                         if (!(fetch_instruction_i[31:20] inside {CSR_MCAUSE, CSR_MTVAL, CSR_MEPC, CSR_SATP}))
                             illegal_instr = 1;
                     end
+                    3'b010: begin //CSRRS
+                        dec_instr.op  = CSR_SET;
+                        dec_instr.rd_val    = 1'b1;
+                        dec_instr.rs1_val   = instr.itype.rs1 != 0;
+                        dec_instr.rs1[4:0]  = instr.itype.rs1;
+                        dec_instr.rd [4:0]  = instr.itype.rd;
+                        dec_instr.imm       = {20'(0),fetch_instruction_i[31:20]};
+                        if (!(fetch_instruction_i[31:20] inside {CSR_MCAUSE, CSR_MTVAL, CSR_MEPC, CSR_SATP}))
+                            illegal_instr = 1;
+                    end
                     default: illegal_instr = 1'b1;
                 endcase
                 dec_instr.valid     = 1'b1;
