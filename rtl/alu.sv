@@ -8,7 +8,7 @@ module alu
         input wire instr_t          instruction_i,
 
         output var logic            branch_val_o,
-        output var logic [PC_W-1:0] target_o,
+        output var logic [RV32-1:0] target_o,
         output var logic [RV32-1:0] result_o
     );
 

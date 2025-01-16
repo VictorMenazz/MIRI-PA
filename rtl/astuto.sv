@@ -32,8 +32,8 @@ module astuto
     logic [TRANS_ID_BITS-1:0] trans_id_rob_dec, sb_trans_id;
     exception_t rob_exception;
 
-    logic [RV32-1:0] instruction_fetch_decode;
-    logic [MEM_LINE_ADDR_W-1:0] instruction_pc_fetch_decode, target;
+    logic [RV32-1:0] instruction_fetch_decode, target;
+    logic [MEM_LINE_ADDR_W-1:0] instruction_pc_fetch_decode;
     logic instruction_val_fetch_decode, flush;
 
     logic                       csr_write0_valid, csr_write1_valid, csr_write2_valid, csr_write3_valid;
@@ -52,7 +52,7 @@ module astuto
       .clk_i             (clk_i                       ),
       .rst_ni            (rst_ni                      ),
 
-      .target_i   (target               ), // if its a JAL the target is already encoded
+      .target_i          (target                      ), // if its a JAL the target is already encoded
       .branch_valid_i    (branch_val                  ), // 1 if branch or JAL
 
       .exception_i       (rob_exception               ),
@@ -93,7 +93,7 @@ module astuto
       .sb_valid_o           (sb_valid),
       .sb_trans_id_o        (sb_trans_id),
       .branch_valid_o       (branch_val),
-      .target_o      (target),
+      .target_o             (target),
       .rob_full_o           (rob_full),
       .rob_stall_o          (rob_stall),
       .exception_o          (rob_exception),

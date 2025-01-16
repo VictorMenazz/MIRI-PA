@@ -19,14 +19,14 @@ module execute
     );
 
     logic [RV32-1:0] result, result_mult;
-    logic [PC_W-1:0] target;
+    logic [RV32-1:0] target;
     logic [TRANS_ID_BITS-1:0] trans_id_mult;
     logic branch, result_mult_val;
 
     alu alu_i (
       .instruction_i    (dec_instr_i),
       .branch_val_o     (branch),
-      .target_o  (target),
+      .target_o         (target),
       .result_o         (result)
     );
 
