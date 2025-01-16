@@ -123,6 +123,7 @@ module decode
       .instruction_i      (dec_instr),
       .iq_i               (completion_queues_i),
       .snoop_stages_i     (snoop_stages_i),
+      .flush_i            (flush_i),
 
       .trans_id_o         (trans_id_rob_dec),
       .full_o             (rob_full_o),
@@ -138,7 +139,7 @@ module decode
       .bypass_rsx_valid_o (bypass_rsx_valid),
 
       .branch_valid_o     (branch_valid_o),
-      .target_o    (target_o),
+      .target_o           (target_o),
       .stall_o            (rob_stall_o),
 
       .exception_o        (exception_o)

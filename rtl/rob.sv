@@ -14,6 +14,7 @@ module rob
         input wire instr_t                              instruction_i,
         input wire instr_t [NUM_COMPLETION_PORTS-1:0]   iq_i,          // Completion ports
         input wire instr_t [NUM_COMPLETION_PORTS-1:0]   snoop_stages_i,// Info from stages
+        input wire logic                                flush_i,
 
         output var logic [TRANS_ID_BITS-1:0]            trans_id_o,
         output var logic                                full_o,
@@ -57,18 +58,17 @@ module rob
         tail_d = tail_q;
         head_d = head_q;
         rob_d  = rob_q;
-
-        wr_rd_valid_o       = ~rob_head.ex.valid ? rob_head.completed : 0;
-        wr_rd_o             = rob_head.rd;
-        wr_rd_data_o        = rob_head.rd_data;
+        wr_rd_valid_o       = 0;
+        wr_rd_o             = 0;
+        wr_rd_data_o        = 0;
         // Store Buffer
-        // we have to check on the SB if that store has an exception
-        sb_valid_o          = rob_head.fu == STORE;
-        sb_trans_id_o       = rob_head.trans_id;
+        // we have to check on
+        sb_valid_o          = 0;
+        sb_trans_id_o       = 0;
 
-        exception_o         = rob_head.ex;
-        branch_valid_o      = rob_head.fu == CTRL_FLOW;
-        target_o     = rob_head.target;
+        exception_o         = 0;
+        branch_valid_o      = 0;
+        target_o            = 0;
 
         // new entry
         if (instruction_i.valid && ~full_o && ~stall_o) begin
@@ -78,6 +78,19 @@ module rob
 
         // commit senior
         if (rob_head.completed) begin
+
+            wr_rd_valid_o       = ~rob_head.ex.valid ? rob_head.completed : 0;
+            wr_rd_o             = rob_head.rd;
+            wr_rd_data_o        = rob_head.rd_data;
+            // Store Buffer
+            // we have to check on the SB if that store has an exception
+            sb_valid_o          = rob_head.fu == STORE;
+            sb_trans_id_o       = rob_head.trans_id;
+
+            exception_o         = rob_head.ex;
+            branch_valid_o      = rob_head.fu == CTRL_FLOW && rob_head.valid && rob_head.completed;
+            target_o            = rob_head.target;
+
             head_d              = (head_q + 1) % GL_ENTRIES;
             rob_d[head_q] = '{op: ADD, fu: NOP, ex: '{default: '0}, default: 'b0};
 //            rob_d[head_q].valid = 0;
@@ -213,9 +226,13 @@ module rob
             tail_q <= 0;
             head_q <= 0;
         end else begin
+            if (flush_i)
+                rob_q <= '{default : 'b0};
+            else
+                rob_q  <= rob_d;
+
             tail_q <= tail_d;
             head_q <= head_d;
-            rob_q  <= rob_d;
         end
     end
 

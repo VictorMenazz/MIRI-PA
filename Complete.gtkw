@@ -1,15 +1,15 @@
 [*]
 [*] GTKWave Analyzer v3.3.118 (w)1999-2023 BSI
-[*] Thu Jan 16 17:23:49 2025
+[*] Thu Jan 16 17:47:02 2025
 [*]
 [dumpfile] "/nfs/workspaces/aazcarate/MIRI-PA/waves.fst"
-[dumpfile_mtime] "Thu Jan 16 17:22:10 2025"
-[dumpfile_size] 98930
+[dumpfile_mtime] "Thu Jan 16 17:40:56 2025"
+[dumpfile_size] 16835
 [savefile] "/nfs/workspaces/aazcarate/MIRI-PA/Complete.gtkw"
 [timestart] 608
 [size] 1920 983
 [pos] 25 22
-*-10.168302 3011 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+*-10.168302 3799 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
 [treeopen] TOP.
 [treeopen] TOP.tb_top.
 [treeopen] TOP.tb_top.dut.
@@ -23,10 +23,10 @@
 [treeopen] TOP.tb_top.dut.i_astuto_core.fetch_stage.i_instr_cache.
 [treeopen] TOP.tb_top.dut.i_astuto_core.memory_stage.
 [treeopen] TOP.tb_top.dut.i_main_memory.i_mem_latency.response_queue_logic.
-[sst_width] 354
-[signals_width] 459
+[sst_width] 275
+[signals_width] 320
 [sst_expanded] 1
-[sst_vpaned_height] 411
+[sst_vpaned_height] 387
 @28
 TOP.tb_top.dut.i_astuto_core.fetch_stage.clk_i
 TOP.tb_top.rst_n
@@ -62,7 +62,7 @@ TOP.tb_top.dut.i_astuto_core.execute_stage.instr_mul_o.trans_id[2:0]
 TOP.tb_top.dut.i_astuto_core.decode_stage.rob_i.rob_head.trans_id[2:0]
 @1000200
 -Stages
-@c00200
+@800200
 -Fetch
 @200
 -Fetch
@@ -84,7 +84,13 @@ TOP.tb_top.dut.i_astuto_core.fetch_stage.mem_req_wr_o
 TOP.tb_top.dut.i_astuto_core.fetch_stage.mem_res_data_i[127:0]
 @28
 TOP.tb_top.dut.i_astuto_core.fetch_stage.mem_res_valid_i
-@1401200
+TOP.tb_top.dut.i_astuto_core.fetch_stage.flush_o
+TOP.tb_top.dut.i_astuto_core.fetch_stage.branch_valid_i
+@22
+TOP.tb_top.dut.i_astuto_core.fetch_stage.target_i[31:0]
+@23
+TOP.tb_top.dut.i_astuto_core.fetch_stage.pc_q[31:0]
+@1000200
 -Fetch
 @c00200
 -Pending requests
@@ -126,7 +132,7 @@ TOP.tb_top.dut.i_astuto_core.decode_stage.fetch_instruction_i[31:0]
 TOP.tb_top.dut.i_astuto_core.decode_stage.fetch_pc_i[15:0]
 @28
 TOP.tb_top.dut.i_astuto_core.decode_stage.fetch_pc_valid_i
-@c00201
+@c00200
 -Decoder_inst
 @22
 TOP.tb_top.dut.i_astuto_core.decode_stage.decoder_i.fetch_instruction_i[31:0]
@@ -160,18 +166,12 @@ TOP.tb_top.dut.i_astuto_core.decode_stage.decoder_i.dec_instr_o.rs2[4:0]
 TOP.tb_top.dut.i_astuto_core.decode_stage.decoder_i.dec_instr_o.rs2_data[31:0]
 @28
 TOP.tb_top.dut.i_astuto_core.decode_stage.decoder_i.dec_instr_o.rs2_val
-@22
-TOP.tb_top.dut.i_astuto_core.decode_stage.decoder_i.dec_instr_o.target[15:0]
-@28
 TOP.tb_top.dut.i_astuto_core.decode_stage.decoder_i.dec_instr_o.trans_id[2:0]
 TOP.tb_top.dut.i_astuto_core.decode_stage.decoder_i.dec_instr_o.valid
-@1401201
+@1401200
 -Decoder_inst
 @800200
 -Dec_instruction
-@22
-[color] 3
-TOP.tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.target[15:0]
 @28
 [color] 3
 TOP.tb_top.dut.i_astuto_core.decode_stage.dec_instr_o.branch_val
@@ -315,8 +315,6 @@ TOP.tb_top.dut.i_astuto_core.decode_stage.rob_i.normalized[2][2:0]
 -Bypass
 @c00200
 -Rob Head
-@22
-TOP.tb_top.dut.i_astuto_core.decode_stage.rob_i.rob_head.target[15:0]
 @28
 TOP.tb_top.dut.i_astuto_core.decode_stage.rob_i.rob_head.branch_val
 TOP.tb_top.dut.i_astuto_core.decode_stage.rob_i.rob_head.completed
@@ -350,8 +348,6 @@ TOP.tb_top.dut.i_astuto_core.decode_stage.rob_i.rob_head.valid
 -Rob Head
 @c00200
 -GIQ
-@22
-TOP.tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[0].target[15:0]
 @28
 TOP.tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[0].branch_val
 TOP.tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[0].completed
@@ -387,8 +383,6 @@ TOP.tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[0].valid
 -GIQ
 @c00200
 -SIQ
-@22
-TOP.tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[1].target[15:0]
 @28
 TOP.tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[1].branch_val
 TOP.tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[1].completed
@@ -422,8 +416,6 @@ TOP.tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[1].valid
 -SIQ
 @c00200
 -MIQ
-@22
-TOP.tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[2].target[15:0]
 @28
 TOP.tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[2].branch_val
 TOP.tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[2].completed
@@ -473,7 +465,6 @@ TOP.tb_top.dut.i_astuto_core.execute_stage.dec_instr_i.op[6:0]
 TOP.tb_top.dut.i_astuto_core.execute_stage.dec_instr_i.fu[3:0]
 TOP.tb_top.dut.i_astuto_core.execute_stage.alu_i.a[32:0]
 TOP.tb_top.dut.i_astuto_core.execute_stage.alu_i.b[32:0]
-TOP.tb_top.dut.i_astuto_core.execute_stage.alu_i.target_o[15:0]
 @28
 TOP.tb_top.dut.i_astuto_core.execute_stage.alu_i.branch_val_o
 @22
