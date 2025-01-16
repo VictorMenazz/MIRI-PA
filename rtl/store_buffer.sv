@@ -31,7 +31,10 @@ module store_buffer
     output var logic [REG_W-1:0]   wr_data_o,      // Data to store
     output var logic               wr_size_o,      // Acces_type: 1-> word, 0 -> byte
 
-    input wire logic               flush_sb_i     // flush all stores
+    output var logic               sb_full_o,      // Store buffer is full
+    output var logic               sb_empty_o,     // Store buffer is empty
+
+    input wire logic               flush_sb_i      // flush all stores
 );
 
     sb_entry_t [SB_ENTRIES-1:0] sb_entries_n, sb_entries_r;
@@ -46,6 +49,9 @@ module store_buffer
 
     assign sb_full  = (sb_head_r == sb_tail_r) &  sb_entries_r[sb_head_r].valid;
     assign sb_empty = (sb_head_r == sb_tail_r) & ~sb_entries_r[sb_head_r].valid;
+
+    assign sb_full_o  = sb_full;
+    assign sb_empty_o = sb_empty;
 
     always_comb begin: push_logic
         sb_entries_n = sb_entries_r;

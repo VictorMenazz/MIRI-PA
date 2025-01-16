@@ -118,6 +118,10 @@ module memory
         .tlb_wr_data_o  (tlb_write_data )
     );
 
+    logic                        cache_wr_valid;
+    logic [CACHE_LINE_BYTES-1:0] cache_wr_en;
+    logic [MEM_LINE_ADDR_W-1:0]  cache_wr_addr;
+    logic [CACHE_LINE_W-1:0]     cache_wr_data;
     // Data cache
     cache #() i_data_cache
     (
@@ -129,38 +133,54 @@ module memory
         .rd_addr_o     (req_addr       ),
         .rd_data_o     (cache_data     ),
 
-        .wr_valid_i    (mem_res_valid_i),
-        .wr_enable_i   (wr_enable      ),
-        .wr_mem_addr_i (mem_res_addr_i ),
+        .wr_valid_i    (cache_wr_valid ),
+        .wr_enable_i   (cache_wr_en    ),
+        .wr_mem_addr_i (cache_wr_addr ),
         .wr_data_i     (mem_res_data_i ),
 
         .hit_o         (cache_hit      )
     );
 
+    logic               sb_full;
+    logic               sb_empty;
+    logic [REG_W-1:0]   sb_rd_data;
+    logic               sb_rd_full_coll;
+    logic               sb_rd_part_coll;
+
+    logic               sb_push;
+
+    logic               sb_pop;
+    logic               sb_wr_valid;
+    logic [PADDR_W-1:0] sb_wr_addr;
+    logic [REG_W-1:0]   sb_wr_data;
+    logic               sb_wr_word;
 
     store_buffer #() i_store_buffer (
-        .clk_i         (clk_i),
-        .rst_ni        (),
+        .clk_i          (clk_i                             ),
+        .rst_ni         (rst_ni                            ),
 
-        .push_i        (), //Push to sb
-        .addr_i        (), //Addr to write
-        .data_i        (), //Data to write in addr_i
-        .size_i        (), //Acces_type: 1-> word, 0 -> byte
+        .push_i         (), //Push to sb
+        .addr_i         (), //Addr to write
+        .data_i         (), //Data to write in addr_i
+        .size_i         (), //Acces_type: 1-> word, 0 -> byte
 
-        .rd_valid_i    (), //Read operation
-        .rd_addr_i     (), //Address to read
-        .rd_size_i     (), //Acces_type: 1-> word, 0 -> byte
-        .rd_data_o     (), //Data requested to read
-        .rd_full_coll_o(), //1: all read data inside sb entry
-        .rd_part_coll_o(), //1: some bytes inside sb entry
+        .rd_valid_i     (instr_d.valid & instr_d.fu == LOAD), //Read operation
+        .rd_addr_i      (paddr                             ), //Address to read
+        .rd_size_i      (instr_d.op == LW                  ), //Acces_type: 1-> word, 0 -> byte
+        .rd_data_o      (sb_rd_data                        ), //Data requested to read
+        .rd_full_coll_o (sb_rd_full_coll                   ), //1: all read data inside sb entry
+        .rd_part_coll_o (sb_rd_part_coll                   ), //1: some bytes inside sb entry
 
-        .pop_i         (), //Pop of the head valid
-        .wr_addr_o     (), //Store address
-        .wr_data_o     (), //Data to store
-        .wr_size_o     (), //Acces_type: 1-> word, 0 -> byte
-        .wr_valid_o    (), //Store going to the cache valid
+        .pop_i          (sb_pop                            ), //Pop of the head valid
+        .wr_valid_o     (sb_wr_valid                       ), //Store going to the cache valid
+        .wr_addr_o      (sb_wr_addr                        ), //Store address
+        .wr_data_o      (sb_wr_data                        ), //Data to store
+        .wr_size_o      (sb_wr_word                        ), //Acces_type: 1-> word, 0 -> byte
 
-        .flush_sb_i    () //flush all stores
+        .sb_full_o      (sb_full                           ), // Store buffer is full
+        .sb_empty_o     (sb_empty                          ), // Store buffer is empty
+
+        .flush_sb_i     ()  //flush all stores
     );
 
     always_comb begin: req_mem
@@ -181,7 +201,7 @@ module memory
     assign cache_rd_valid = instr_d.valid & instr_d.fu == LOAD;
 
     always_comb begin: rd_logic
-        mem_snoop_o = instr_d;
+        mem_snoop_o           = instr_d;
         mem_snoop_o.completed = '0; // we also need to complete Stores but we have to wait for the SB to be implemented TODO
         mem_snoop_o.rd_data   = '0;
 
@@ -196,20 +216,42 @@ module memory
         end
     end
 
-    always_comb begin: prepare_data_to_write
-        wr_data  = '0;
-        wr_en_st = '0;
+    //TODO
+    always_comb begin: sb_inputs
+        sb_push = '0;
 
-        if (instr_d.valid & instr_d.fu == LOAD) begin
-            if (instr_d.op == SW) begin
-                // Word access
-                wr_data[(byte_offset*8) +: 32] = instr_d.rs2_data;
-                wr_en_st[byte_offset +: 4] = 4'b1111; // Enable 4 bytes
+        if(instr_d.fu == STORE) begin
+            if(~sb_full) begin
+            end
+        end
+    end
+
+    always_comb begin: cache_write_logic
+        sb_pop         = '0;
+        cache_wr_valid = '0;
+        cache_wr_en    = '0;
+        cache_wr_addr  = '0;
+        cache_wr_data  = '0;
+
+        if(mem_res_valid_i) begin
+            cache_wr_valid = '1;
+            cache_wr_en    = wr_enable;
+            cache_wr_addr  = mem_res_addr_i;
+            cache_wr_data  = mem_res_data_i;
+        end
+
+        else if((sb_full & instr_d.fu == STORE) |
+                (~sb_empty & ~(instr_d.fu inside {STORE, LOAD}))) begin
+            sb_pop = '1;
+            cache_wr_valid = sb_wr_valid;
+            cache_wr_addr  = sb_wr_addr[MEM_LINE_ADDR_W-1:0];
+            if(sb_wr_word) begin
+                cache_wr_en[sb_wr_addr[3:0] +: 4]        = 4'b1111;
+                cache_wr_data[(sb_wr_addr[3:0]*8) +: 32] = sb_wr_data;
             end
             else begin
-                // Byte access
-                wr_data[(byte_offset*8) +: 8] = instr_d.rs2_data[7:0];
-                wr_en_st[byte_offset] = 1'b1; // Enable 1 byte
+                cache_wr_en[sb_wr_addr[3:0]]             = 1'b1;
+                cache_wr_data[(sb_wr_addr[3:0]*8) +: 8]  = sb_wr_data[7:0];
             end
         end
     end
