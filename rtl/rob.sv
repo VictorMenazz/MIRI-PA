@@ -55,6 +55,7 @@ module rob
         output var logic [CSR_ADDR_W-1:0]               read0_addr_o,
         input wire logic [REG_W-1:0]                    read0_data_i,
 
+        output var logic                                flush_o,
         output var exception_t                          exception_o
     );
 
@@ -101,6 +102,7 @@ module rob
         write3_data_o  = 0;
         read0_valid_o  = 0;
         read0_addr_o   = 0;
+        flush_o        = 0;
 
         // commit senior
         if (rob_head.completed) begin
@@ -142,6 +144,7 @@ module rob
                 write3_addr_o  = CSR_SATP;
                 read0_valid_o  = 1;
                 read0_addr_o   = CSR_SATP;
+                flush_o        = 1;
                 write3_data_o  = {1'b0,read0_data_i[30:0]};
             end
         end
@@ -294,7 +297,7 @@ module rob
             tail_q <= 0;
             head_q <= 0;
         end else begin
-            if (flush_i)
+            if (flush_i | flush_o)
                 rob_q <= '{default : 'b0};
             else
                 rob_q  <= rob_d;

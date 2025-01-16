@@ -7,6 +7,7 @@ verilated_dpi.cpp
 .vlt/
 *.fst
 *.hex
+*.gtkw
 
 # C++/C object files
 *.o

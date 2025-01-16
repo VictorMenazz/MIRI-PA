@@ -34,11 +34,7 @@ module astuto
 
     logic [RV32-1:0] instruction_fetch_decode, target;
     logic [MEM_LINE_ADDR_W-1:0] instruction_pc_fetch_decode;
-    logic instruction_val_fetch_decode, flush;
-
-    logic                       csr_write0_valid, csr_write1_valid, csr_write2_valid, csr_write3_valid;
-    logic [CSR_ADDR_W-1:0]      csr_write0_addr, csr_write1_addr, csr_write2_addr, csr_write3_addr;
-    logic [REG_W-1:0]           csr_write0_data, csr_write1_data, csr_write2_data, csr_write3_data;
+    logic instruction_val_fetch_decode, flush, rob_flush;
 
     logic                       satp_mode;
     logic [SATP_PPN_W-1:0]      satp_ppn;
@@ -96,28 +92,8 @@ module astuto
       .target_o             (target),
       .rob_full_o           (rob_full),
       .rob_stall_o          (rob_stall),
+      .flush_o              (rob_flush),
       .exception_o          (rob_exception),
-
-      /* ROB CONNECTIONS and for csrrw */
-      .csr_write0_valid_i   (csr_write0_valid            ),
-      .csr_write0_addr_i    (csr_write0_addr             ),
-      .csr_write0_data_i    (csr_write0_data             ),
-
-      .csr_write1_valid_i   (csr_write1_valid            ),
-      .csr_write1_addr_i    (csr_write1_addr             ),
-      .csr_write1_data_i    (csr_write1_data             ),
-
-      .csr_write2_valid_i   (csr_write2_valid            ),
-      .csr_write2_addr_i    (csr_write2_addr             ),
-      .csr_write2_data_i    (csr_write2_data             ),
-
-      .csr_write3_valid_i   (csr_write3_valid            ),
-      .csr_write3_addr_i    (csr_write3_addr             ),
-      .csr_write3_data_i    (csr_write3_data             ),
-      /*csrrw*/
-      .csr_read0_valid_i    (),
-      .csr_read0_addr_i     (),
-      .csr_read0_data_o     (),
 
       .satp_mode_o          (satp_mode                   ),
       .satp_ppn_o           (satp_ppn                    )
@@ -128,7 +104,7 @@ module astuto
       .rst_ni             (rst_ni      ),
 
       .dec_instr_i        (instr_dec_ex),
-      .flush_i            (flush),
+      .flush_i            (flush || rob_flush),
       .instr_snoop_o      (ex_snoop),
       .instr_mul_snoop_o  (ex_mul_snoop),
       .instr_o            (instr_ex_wb),

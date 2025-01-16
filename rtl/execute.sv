@@ -80,7 +80,8 @@ module execute
                 instr_o.branch_val    = branch;
                 instr_o.target = target;
                 instr_o.rd_data       = result;
-                instr_o.completed     = (dec_instr_i.fu == ALU || dec_instr_i.fu == CTRL_FLOW) && dec_instr_i.valid;
+                //instr_o.completed     = (dec_instr_i.fu == ALU || dec_instr_i.fu == CTRL_FLOW || dec_instr_i) && dec_instr_i.valid;
+                instr_o.completed     = dec_instr_i.fu != NOP && dec_instr_i.valid;
                 instr_mul_o           = dec_instr_i;
                 instr_mul_o.trans_id  = trans_id_mult;
                 instr_mul_o.rd_data   = result_mult;

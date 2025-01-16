@@ -53,6 +53,14 @@ module decoder
                     end
                 endcase
             end
+            riscv::Lui: begin
+                dec_instr.fu      = ALU;
+                dec_instr.rd      = instr.utype.rd;
+                dec_instr.rd_val  = 1'b1;
+                dec_instr.valid     = 1'b1;
+                dec_instr.imm       = {fetch_instruction_i[31:12],12'(0)};
+                dec_instr.op        = ADDI;  // Always an add, because we only have this instruction in this OP code, and out NOP is also and ADDI
+            end
             riscv::AluImm: begin
                 dec_instr.fu  = ALU;
                 dec_instr.rs1[4:0]  = instr.itype.rs1;
@@ -143,6 +151,7 @@ module decoder
                     3'b001: begin
                         dec_instr.op  = CSR_WRITE;
                         dec_instr.rd_val    = 1'b1;
+                        dec_instr.rs1_val   = 1'b1;
                         dec_instr.rs1[4:0]  = instr.itype.rs1;
                         dec_instr.rd [4:0]  = instr.itype.rd;
                         dec_instr.imm       = {20'(0),fetch_instruction_i[31:20]};

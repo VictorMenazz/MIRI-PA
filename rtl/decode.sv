@@ -16,26 +16,6 @@ module decode
         input wire instr_t [NUM_COMPLETION_PORTS-1:0]   completion_queues_i, // Completion ports
         input wire instr_t [NUM_COMPLETION_PORTS-1:0]   snoop_stages_i,
 
-        input wire logic                  csr_write0_valid_i,
-        input wire logic [CSR_ADDR_W-1:0] csr_write0_addr_i,
-        input wire logic [REG_W-1:0]      csr_write0_data_i,
-
-        input wire logic                  csr_write1_valid_i,
-        input wire logic [CSR_ADDR_W-1:0] csr_write1_addr_i,
-        input wire logic [REG_W-1:0]      csr_write1_data_i,
-
-        input wire logic                  csr_write2_valid_i,
-        input wire logic [CSR_ADDR_W-1:0] csr_write2_addr_i,
-        input wire logic [REG_W-1:0]      csr_write2_data_i,
-
-        input wire logic                  csr_write3_valid_i,
-        input wire logic [CSR_ADDR_W-1:0] csr_write3_addr_i,
-        input wire logic [REG_W-1:0]      csr_write3_data_i,
-
-        input wire logic                  csr_read0_valid_i,
-        input wire logic [CSR_ADDR_W-1:0] csr_read0_addr_i,
-        output var logic [REG_W-1:0]      csr_read0_data_o,
-
         output var instr_t                              dec_instr_o,
         output var logic                                sb_valid_o,    // store buffer can commit the store
         output var logic [TRANS_ID_BITS-1:0]            sb_trans_id_o, // id of the store to send
@@ -43,6 +23,7 @@ module decode
         output var logic [MEM_LINE_ADDR_W-1:0]          target_o,
         output var logic                                rob_full_o,
         output var logic                                rob_stall_o,
+        output var logic                                flush_o,
         output var exception_t                          exception_o,
 
         output var logic                  satp_mode_o,
@@ -58,6 +39,11 @@ module decode
     logic [NUM_REGS_W-1:0] rob_wr_rd;
     logic [REG_W-1:0]      rob_wr_rd_data;
 
+    logic                       csr_write0_valid, csr_write1_valid, csr_write2_valid, csr_write3_valid, csr_read0_valid;
+    logic [CSR_ADDR_W-1:0]      csr_write0_addr, csr_write1_addr, csr_write2_addr, csr_write3_addr, csr_read0_addr;
+    logic [REG_W-1:0]           csr_write0_data, csr_write1_data, csr_write2_data, csr_write3_data, csr_read0_data;
+
+
     //TODO: csrrw, sret instructions
     //TODO: supervisor bit input to know if illegal instructions
     decoder decoder_i
@@ -65,6 +51,7 @@ module decode
       .fetch_instruction_i  (fetch_instruction_i),
       .fetch_pc_i           (fetch_pc_i),
       .trans_id_i           (trans_id_rob_dec),
+      .priv_i               (astuto_pkg::priv_lvl_t'({1'b0 ,satp_ppn_o})),
       .dec_instr_o          (dec_instr)
     );
 
@@ -89,31 +76,31 @@ module decode
 
     csr_regfile #() csr_regfile_i
     (
-      .clk_i            (clk_i             ),
-      .rst_ni           (rst_ni            ),
+      .clk_i            (clk_i           ),
+      .rst_ni           (rst_ni          ),
 
-      .write0_valid_i   (csr_write0_valid_i),
-      .write0_addr_i    (csr_write0_addr_i ),
-      .write0_data_i    (csr_write0_data_i ),
+      .write0_valid_i   (csr_write0_valid),
+      .write0_addr_i    (csr_write0_addr ),
+      .write0_data_i    (csr_write0_data ),
 
-      .write1_valid_i   (csr_write1_valid_i),
-      .write1_addr_i    (csr_write1_addr_i ),
-      .write1_data_i    (csr_write1_data_i ),
+      .write1_valid_i   (csr_write1_valid),
+      .write1_addr_i    (csr_write1_addr ),
+      .write1_data_i    (csr_write1_data ),
 
-      .write2_valid_i   (csr_write2_valid_i),
-      .write2_addr_i    (csr_write2_addr_i ),
-      .write2_data_i    (csr_write2_data_i ),
+      .write2_valid_i   (csr_write2_valid),
+      .write2_addr_i    (csr_write2_addr ),
+      .write2_data_i    (csr_write2_data ),
 
-      .write3_valid_i   (csr_write3_valid_i),
-      .write3_addr_i    (csr_write3_addr_i ),
-      .write3_data_i    (csr_write3_data_i ),
+      .write3_valid_i   (csr_write3_valid),
+      .write3_addr_i    (csr_write3_addr ),
+      .write3_data_i    (csr_write3_data ),
 
-      .read0_valid_i    (csr_read0_valid_i ),
-      .read0_addr_i     (csr_read0_addr_i  ),
-      .read0_data_o     (csr_read0_data_o  ),
+      .read0_valid_i    (csr_read0_valid ),
+      .read0_addr_i     (csr_read0_addr  ),
+      .read0_data_o     (csr_read0_data  ),
 
-      .satp_mode_o      (satp_mode_o       ),
-      .satp_ppn_o       (satp_ppn_o        )
+      .satp_mode_o      (satp_mode_o     ),
+      .satp_ppn_o       (satp_ppn_o      )
     );
 
     rob rob_i (
@@ -142,11 +129,32 @@ module decode
       .target_o           (target_o),
       .stall_o            (rob_stall_o),
 
+      .write0_valid_o   (csr_write0_valid),
+      .write0_addr_o    (csr_write0_addr ),
+      .write0_data_o    (csr_write0_data ),
+
+      .write1_valid_o   (csr_write1_valid),
+      .write1_addr_o    (csr_write1_addr ),
+      .write1_data_o    (csr_write1_data ),
+
+      .write2_valid_o   (csr_write2_valid),
+      .write2_addr_o    (csr_write2_addr ),
+      .write2_data_o    (csr_write2_data ),
+
+      .write3_valid_o   (csr_write3_valid),
+      .write3_addr_o    (csr_write3_addr ),
+      .write3_data_o    (csr_write3_data ),
+
+      .read0_valid_o    (csr_read0_valid),
+      .read0_addr_o     (csr_read0_addr ),
+      .read0_data_i     (csr_read0_data ),
+
+      .flush_o            (flush_o),
       .exception_o        (exception_o)
     );
 
     always_ff @(posedge clk_i or negedge rst_ni) begin
-        if (~rst_ni || flush_i) begin
+        if (~rst_ni | flush_i | flush_o) begin
 	        dec_instr_q <= '{op: ADD,
                              fu: NOP,
                              ex: '{default: '0},
