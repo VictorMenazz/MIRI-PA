@@ -57,14 +57,17 @@ module memory
     logic                             tlb_hit;
     logic                             page_fault;
     logic                             valid_paddr_ptw;
+    logic                             tlb_rd_valid;
 
     logic                             tlb_write_valid;
     logic [(VADDR_W-PAGE_SIZE_W)-1:0] tlb_write_addr;
     logic [(PADDR_W-PAGE_SIZE_W)-1:0] tlb_write_data;
 
     // Split virtual address into VPN and offset
-    assign tag         = instr_d.target[31:12];
-    assign page_offset = instr_d.target[11:0];
+    assign tag          = instr_d.target[31:12];
+    assign page_offset  = instr_d.target[11:0];
+
+    assign tlb_rd_valid = instr_d.valid & instr_d.fu inside {STORE, LOAD};
 
     // Instruction TLB instantiation
     cache #(
@@ -77,7 +80,7 @@ module memory
         .clk_i         (clk_i             ),
         .rst_ni        (rst_ni            ),
 
-        .rd_valid_i    (1'b1              ), // Always trying to read on fetch
+        .rd_valid_i    (tlb_rd_valid      ), // Always trying to read on fetch
         .rd_mem_addr_i (tag               ), // VPN as tag
         .rd_addr_o     (                  ), // Not needed for instruction TLB
         .rd_data_o     (paddr_tlb         ), // Physical page number output
@@ -100,7 +103,7 @@ module memory
         endcase
     end
 
-    assign page_fault = ~tlb_hit; // Miss indicates a page fault
+    assign page_fault = ~tlb_hit & tlb_rd_valid; // Miss indicates a page fault
 
     page_table_walker #() i_data_ptw
     (
@@ -240,8 +243,8 @@ module memory
             cache_wr_data  = mem_res_data_i;
         end
 
-        else if((sb_full & instr_d.fu == STORE) |
-                (~sb_empty & ~(instr_d.fu inside {STORE, LOAD}))) begin
+        else if(instr_d.valid & ((sb_full & instr_d.fu == STORE) |
+                (~sb_empty & ~(instr_d.fu inside {STORE, LOAD})))) begin
             sb_pop = '1;
             cache_wr_valid = sb_wr_valid;
             cache_wr_addr  = sb_wr_addr[MEM_LINE_ADDR_W-1:0];
