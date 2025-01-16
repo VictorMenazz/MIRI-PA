@@ -71,6 +71,7 @@ module decoder
                 dec_instr.rs1_val   = 1'b1;
                 dec_instr.rd_val    = 1'b1;
                 dec_instr.valid     = 1'b1;
+                dec_instr.imm       = {20'(fetch_instruction_i[31]),fetch_instruction_i[31:20]};
                 // determine load size and signed type
                 unique case (instr.itype.funct3)
                     3'b000: dec_instr.op  = LB;
@@ -85,6 +86,7 @@ module decoder
                 dec_instr.rs1_val   = 1'b1;
                 dec_instr.rs2_val   = 1'b1;
                 dec_instr.valid     = 1'b1;
+                dec_instr.imm       = {20'(fetch_instruction_i[31]),fetch_instruction_i[31:25],fetch_instruction_i[11:7]};
                 // determine store size
                 unique case (instr.stype.funct3)
                     3'b000: dec_instr.op  = SB;

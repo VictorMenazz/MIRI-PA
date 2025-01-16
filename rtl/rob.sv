@@ -31,7 +31,7 @@ module rob
 
         // branches and exceptions
         output var logic                                branch_valid_o,
-        output var logic [MEM_LINE_ADDR_W-1:0]          branch_target_o,
+        output var logic [MEM_LINE_ADDR_W-1:0]          target_o,
         output var logic                                stall_o,
 
         output var exception_t                          exception_o
@@ -68,7 +68,7 @@ module rob
 
         exception_o         = rob_head.ex;
         branch_valid_o      = rob_head.fu == CTRL_FLOW;
-        branch_target_o     = rob_head.branch_target;
+        target_o     = rob_head.target;
 
         // new entry
         if (instruction_i.valid && ~full_o && ~stall_o) begin

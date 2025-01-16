@@ -11,7 +11,7 @@ module fetch
         input wire logic                       rst_ni,
 
         input wire logic                       branch_valid_i,
-        input wire logic [RV32-1:0]            branch_target_i,
+        input wire logic [RV32-1:0]            target_i,
 
         input wire exception_t                 exception_i,
         input wire logic                       rob_full_i,
@@ -174,8 +174,8 @@ module fetch
     always_comb begin
         //maybe we have to flop the flush
         flush_o = 1'b0;
-        if (branch_valid_i) begin// branch_target already has pc+branch or direct_jump depending if its BRANCH or JAL
-            pc_d = branch_target_i;
+        if (branch_valid_i) begin// target already has pc+branch or direct_jump depending if its BRANCH or JAL
+            pc_d = target_i;
             flush_o = 1'b1;
         end else if (exception_i.valid) begin
             pc_d = EXCEPTION_PC;

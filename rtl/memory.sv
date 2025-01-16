@@ -10,15 +10,10 @@ module memory
     input wire logic                       clk_i,
     input wire logic                       rst_ni,
 
-    input wire logic                       valid_i,           // Valid operation
-    input wire logic                       word_access_i,     // 1: word access, 0: byte access
-    input wire logic [VADDR_W-1:0]         addr_i,            // Address to operate in
+    input wire instr_t                     instruction_i,
 
-    input wire logic                       wr_op_i,           // 1: write, 0: read
-    input wire logic [RV32-1:0]            wr_data_i,         // data to write into sb
-
-    output var logic                       rd_valid_o,        // Read valid
-    output var logic [RV32-1:0]            rd_data_o,         // Read data
+    output var instr_t                     instruction_o,
+    output var instr_t                     mem_snoop_o,
 
     output var logic                       mem_req_valid_o,   // Valid request
     output var logic [MEM_LINE_ADDR_W-1:0] mem_req_addr_o,    // Address input (for selecting registers)
@@ -43,9 +38,16 @@ module memory
     logic [CACHE_LINE_BYTES-1:0]      wr_enable;
     logic [3:0]                       byte_offset;
 
+    instr_t instr_d, instr_q;
+    assign instr_d = (instr_q.trans_id != instruction_i.trans_id
+                        && instruction_i.valid
+                        && instruction_i.fu inside {LOAD, STORE}
+                        ) ?
+                    instruction_i : instr_q;
+
     // Internal logic to the cache
     assign wr_enable   = {CACHE_LINE_BYTES{mem_res_valid_i}};
-    assign byte_offset = addr_i[3:0];
+    assign byte_offset = instr_d.target[3:0]; // address is baked into target bits
 
     // Internal signals
     logic [PADDR_W-1:0]               tag;
@@ -61,8 +63,8 @@ module memory
     logic [(PADDR_W-PAGE_SIZE_W)-1:0] tlb_write_data;
 
     // Split virtual address into VPN and offset
-    assign tag         = addr_i[31:12];
-    assign page_offset = addr_i[11:0];
+    assign tag         = instr_d.target[31:12];
+    assign page_offset = instr_d.target[11:0];
 
     // Instruction TLB instantiation
     cache #(
@@ -91,7 +93,7 @@ module memory
         paddr = '0;
 
         unique casez ({satp_mode_i, tlb_hit, valid_paddr_ptw})
-            {1'b0, 1'b?, 1'b?}: paddr = addr_i[PADDR_W-1:0];
+            {1'b0, 1'b?, 1'b?}: paddr = instr_d.target[PADDR_W-1:0];
             {1'b1, 1'b1, 1'b?}: paddr = {paddr_tlb, page_offset};
             {1'b1, 1'b0, 1'b1}: paddr = {paddr_ptw[7:0], page_offset};
             default: paddr = '0;
@@ -106,7 +108,7 @@ module memory
         .rst_ni         (rst_ni         ),
 
         .tlb_miss_i     (page_fault     ),
-        .vaddr_i        (addr_i         ),
+        .vaddr_i        (instr_d.target),
         .satp_ppn_i     (satp_ppn_i     ),
         .valid_paddr_o  (valid_paddr_ptw),
         .paddr_o        (paddr_ptw      ),
@@ -150,19 +152,20 @@ module memory
         end
     end
 
-    assign cache_rd_valid = valid_i & ~wr_op_i;
+    assign cache_rd_valid = instr_d.valid & instr_d.fu == LOAD;
 
     always_comb begin: rd_logic
-        rd_valid_o = '0;
-        rd_data_o  = '0;
+        mem_snoop_o = instr_d;
+        mem_snoop_o.completed = '0; // we also need to complete Stores but we have to wait for the SB to be implemented TODO
+        mem_snoop_o.rd_data   = '0;
 
         if(cache_hit & cache_rd_valid) begin
-            rd_valid_o = cache_rd_valid;
-            if(word_access_i) begin
-                rd_data_o = cache_data[(byte_offset*8) +: 32];
+            mem_snoop_o.completed = cache_rd_valid;
+            if(instr_d.op == LW) begin
+                mem_snoop_o.rd_data = cache_data[(byte_offset*8) +: 32];
             end
             else begin
-                rd_data_o = RV32'(cache_data[(byte_offset*8) +: 8]);
+                mem_snoop_o.rd_data = RV32'(cache_data[(byte_offset*8) +: 8]);
             end
         end
     end
@@ -171,15 +174,15 @@ module memory
         wr_data  = '0;
         wr_en_st = '0;
 
-        if (valid_i & wr_op_i) begin
-            if (word_access_i) begin
+        if (instr_d.valid & instr_d.fu == LOAD) begin
+            if (instr_d.op == SW) begin
                 // Word access
-                wr_data[(byte_offset*8) +: 32] = wr_data_i;
+                wr_data[(byte_offset*8) +: 32] = instr_d.rs2;
                 wr_en_st[byte_offset +: 4] = 4'b1111; // Enable 4 bytes
             end
             else begin
                 // Byte access
-                wr_data[(byte_offset*8) +: 8] = wr_data_i[7:0];
+                wr_data[(byte_offset*8) +: 8] = instr_d.rs2[7:0];
                 wr_en_st[byte_offset] = 1'b1; // Enable 1 byte
             end
         end
@@ -188,8 +191,20 @@ module memory
     always_ff @(posedge clk_i or negedge rst_ni)begin : proc_ffs
         if (~rst_ni) begin
             addr_req_r <= '0;
+	        instr_q <= '{op: ADD,
+                        fu: NOP,
+                        ex: '{default: '0},
+                        default: 'b0
+                       };
+            instruction_o <= '{op: ADD,
+                        fu: NOP,
+                        ex: '{default: '0},
+                        default: 'b0
+                       };
         end else begin
             addr_req_r <= addr_req_n;
+            instr_q    <= instr_d;
+            instruction_o <= mem_snoop_o;
         end
     end
 

@@ -8,7 +8,7 @@ module alu
         input wire instr_t          instruction_i,
 
         output var logic            branch_val_o,
-        output var logic [PC_W-1:0] branch_target_o,
+        output var logic [PC_W-1:0] target_o,
         output var logic [RV32-1:0] result_o
     );
 
@@ -26,6 +26,8 @@ module alu
     // JALR PC+"0"  RS1+IMM
     // JAL  PC+"0"  PC+IMM
 
+    // L/S  -       RS1+IMM
+
     always_comb begin
         if (instruction_i.op == EQ || instruction_i.op == JALR || instruction_i.op == JAL)
             a = {(32-MEM_LINE_ADDR_W)'('b0) , instruction_i.pc, 1'b1};
@@ -36,7 +38,8 @@ module alu
         // Also, we do the Equal substracting a and b and cheching if Z flag == 1
         // We do not care if we add 0 to PC fot the JAL
         op_b_negate = instruction_i.op == SUB | instruction_i.op == EQ;
-        if (instruction_i.op == ADDI)
+        //if (instruction_i.op == ADDI | instruction_i.ip inside {ADDI, LW, LB, SW, SB})
+        if (instruction_i.op inside {ADDI, LW, LB, SW, SB})
             b = {instruction_i.imm, 1'b0};
         else
             b = {instruction_i.rs2_data, 1'b0} ^ {33{op_b_negate}};
@@ -50,14 +53,14 @@ module alu
 
     // In case of JALR set branch target to RS1, else to PC+RS1
     always_comb begin
-        if (instruction_i.op == JALR)
-            branch_target_o = instruction_i.rs1_data[PC_W-1:0] + instruction_i.imm;
+        if (instruction_i.op == JALR || instruction_i.op inside {LOAD, STORE})
+            target_o = instruction_i.rs1_data[PC_W-1:0] + instruction_i.imm;
+        else if (instruction_i.op == EQ)
+            target_o = instruction_i.pc[PC_W-1:0] + instruction_i.imm;
         else if (instruction_i.op == JAL)
-            branch_target_o = instruction_i.pc[PC_W-1:0] + instruction_i.imm;
-        else if (instruction_i.op == JAL)
-            branch_target_o = instruction_i.pc[PC_W-1:0] + instruction_i.imm;
+            target_o = instruction_i.pc[PC_W-1:0] + instruction_i.imm;
         else
-            branch_target_o = result[PC_W:1];
+            target_o = result[PC_W:1];
 
         branch_val_o    = instruction_i.op == EQ ? z_flag : (instruction_i.op == JALR || instruction_i.op == JAL);
     end

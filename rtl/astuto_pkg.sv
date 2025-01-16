@@ -150,7 +150,7 @@ package astuto_pkg;
         logic [REG_W-1:0]           rd_data;
         logic                       rd_val;
         logic                       branch_val;
-        logic [PC_W-1:0]            branch_target;
+        logic [PC_W-1:0]            target;
         logic [31:0]                imm;
         logic                       valid;
         logic                       completed;

@@ -21,8 +21,8 @@ module astuto
         input wire logic [MEM_LINE_W-1:0]      res_data_i     // Data in from memory
     );
 
-    instr_t instr_dec_ex, instr_ex_wb, instr_ex_mul_wb;
-    instr_t ex_snoop, ex_mul_snoop;
+    instr_t instr_dec_ex, instr_ex_wb, instr_ex_mul_wb, instr_mem_wb;
+    instr_t ex_snoop, ex_mul_snoop, mem_snoop;
     instr_t [NUM_COMPLETION_PORTS-1:0] completion_queues; // Completion ports
     instr_t [NUM_COMPLETION_PORTS-1:0] snoop_stages;
 
@@ -33,7 +33,7 @@ module astuto
     exception_t rob_exception;
 
     logic [RV32-1:0] instruction_fetch_decode;
-    logic [MEM_LINE_ADDR_W-1:0] instruction_pc_fetch_decode, branch_target;
+    logic [MEM_LINE_ADDR_W-1:0] instruction_pc_fetch_decode, target;
     logic instruction_val_fetch_decode, flush;
 
     logic                       csr_write0_valid, csr_write1_valid, csr_write2_valid, csr_write3_valid;
@@ -52,7 +52,7 @@ module astuto
       .clk_i             (clk_i                       ),
       .rst_ni            (rst_ni                      ),
 
-      .branch_target_i   (branch_target               ), // if its a JAL the target is already encoded
+      .target_i   (target               ), // if its a JAL the target is already encoded
       .branch_valid_i    (branch_val                  ), // 1 if branch or JAL
 
       .exception_i       (rob_exception               ),
@@ -93,7 +93,7 @@ module astuto
       .sb_valid_o           (sb_valid),
       .sb_trans_id_o        (sb_trans_id),
       .branch_valid_o       (branch_val),
-      .branch_target_o      (branch_target),
+      .target_o      (target),
       .rob_full_o           (rob_full),
       .rob_stall_o          (rob_stall),
       .exception_o          (rob_exception),
@@ -139,15 +139,10 @@ module astuto
         .clk_i             (clk_i          ),
         .rst_ni            (rst_ni         ),
 
-        .valid_i           (),
-        .word_access_i     (),
-        .addr_i            (),
+        .instruction_i     (instr_ex_wb    ),
 
-        .wr_op_i           (),
-        .wr_data_i         (),
-
-        .rd_valid_o        (),
-        .rd_data_o         (),
+        .instruction_o     (instr_mem_wb   ),
+        .mem_snoop_o       (mem_snoop      ),
 
         .mem_req_valid_o   (d_mem_req.valid),
         .mem_req_addr_o    (d_mem_req.addr ),
@@ -205,19 +200,11 @@ module astuto
     end
 
     assign completion_queues[GIQ] = instr_ex_wb;
-    assign completion_queues[MIQ] = '{op: ADD,
-                                      fu: NOP,
-                                      ex: '{default: '0},
-                                      default: 'b0
-                                     };
+    assign completion_queues[MIQ] = instr_mem_wb;
     assign completion_queues[SIQ] = instr_ex_mul_wb;
 
     assign snoop_stages[GIQ] = ex_snoop;
-    assign snoop_stages[MIQ] = '{op: ADD,
-                                      fu: NOP,
-                                      ex: '{default: '0},
-                                      default: 'b0
-                                     };
+    assign snoop_stages[MIQ] = mem_snoop;
     assign snoop_stages[SIQ] = ex_mul_snoop;
 
     always_comb begin: mem_res_logic

@@ -19,14 +19,14 @@ module execute
     );
 
     logic [RV32-1:0] result, result_mult;
-    logic [PC_W-1:0] branch_target;
+    logic [PC_W-1:0] target;
     logic [TRANS_ID_BITS-1:0] trans_id_mult;
     logic branch, result_mult_val;
 
     alu alu_i (
       .instruction_i    (dec_instr_i),
       .branch_val_o     (branch),
-      .branch_target_o  (branch_target),
+      .target_o  (target),
       .result_o         (result)
     );
 
@@ -78,7 +78,7 @@ module execute
             end else begin
                 instr_o = dec_instr_i;
                 instr_o.branch_val    = branch;
-                instr_o.branch_target = branch_target;
+                instr_o.target = target;
                 instr_o.rd_data       = result;
                 instr_o.completed     = (dec_instr_i.fu == ALU || dec_instr_i.fu == CTRL_FLOW) && dec_instr_i.valid;
                 instr_mul_o           = dec_instr_i;

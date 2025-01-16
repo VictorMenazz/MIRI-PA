@@ -40,7 +40,7 @@ module decode
         output var logic                                sb_valid_o,    // store buffer can commit the store
         output var logic [TRANS_ID_BITS-1:0]            sb_trans_id_o, // id of the store to send
         output var logic                                branch_valid_o,
-        output var logic [MEM_LINE_ADDR_W-1:0]          branch_target_o,
+        output var logic [MEM_LINE_ADDR_W-1:0]          target_o,
         output var logic                                rob_full_o,
         output var logic                                rob_stall_o,
         output var exception_t                          exception_o,
@@ -138,7 +138,7 @@ module decode
       .bypass_rsx_valid_o (bypass_rsx_valid),
 
       .branch_valid_o     (branch_valid_o),
-      .branch_target_o    (branch_target_o),
+      .target_o    (target_o),
       .stall_o            (rob_stall_o),
 
       .exception_o        (exception_o)
