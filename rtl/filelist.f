@@ -4,6 +4,7 @@ riscv_pkg.sv
 fetch.sv
 decoder.sv
 regfile.sv
+csr_regfile.sv
 decode.sv
 alu.sv
 astuto.sv
@@ -15,6 +16,7 @@ mem_latency.sv
 writeback.sv
 cache.sv
 plru.sv
+ptw.sv
 mult.sv
 rob.sv
 

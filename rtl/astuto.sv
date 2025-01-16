@@ -6,18 +6,22 @@
 module astuto
     import astuto_pkg::*;
     #() (
-        input wire clk_i,
-        input wire rst_ni,
-        output var logic                       req_valid_o,  // Valid request
-        output var logic [MEM_LINE_ADDR_W-1:0] req_addr_o,   // Address
-        output var logic                       req_wr_o,     // Request is a write
-        output var logic [MEM_LINE_W-1:0]      req_wr_data_o,// Data to write
+        input wire logic                       clk_i,
+        input wire logic                       rst_ni,
 
-        input wire logic                       res_valid_i,  // Valid response
-        input wire logic [MEM_LINE_ADDR_W-1:0] res_addr_i,   // Addres of the response
-        input wire logic [MEM_LINE_W-1:0]      res_data_i    // Data in from memory
+        output var logic                       req_valid_o,   // Valid request
+        output var logic                       req_i_cache_o, // 1: i_cache request, 0: data cache
+        output var logic [MEM_LINE_ADDR_W-1:0] req_addr_o,    // Address
+        output var logic                       req_wr_o,      // Request is a write
+        output var logic [MEM_LINE_W-1:0]      req_wr_data_o, // Data to write
+
+        input wire logic                       res_valid_i,   // Valid response
+        input wire logic                       res_i_cache_i, // 1: i_cache response, 0: data cache
+        input wire logic [MEM_LINE_ADDR_W-1:0] res_addr_i,    // Address of the response
+        input wire logic [MEM_LINE_W-1:0]      res_data_i     // Data in from memory
     );
 
+    instr_t                     instr_dec_ex, instr_ex_wb;
 
     instr_t instr_dec_ex, instr_ex_wb, instr_ex_mul_wb;
     instr_t [NUM_COMPLETION_PORTS-1:0] completion_queues; // Completion ports
@@ -32,8 +36,15 @@ module astuto
     logic [MEM_LINE_ADDR_W-1:0] instruction_pc_fetch_decode, branch_target;
     logic instruction_val_fetch_decode, flush;
 
+    logic                       csr_write0_valid, csr_write1_valid, csr_write2_valid, csr_write3_valid;
+    logic [CSR_ADDR_W-1:0]      csr_write0_addr, csr_write1_addr, csr_write2_addr, csr_write3_addr;
+    logic [REG_W-1:0]           csr_write0_data, csr_write1_data, csr_write2_data, csr_write3_data;
+
+    logic                       satp_mode;
+    logic [SATP_PPN_W-1:0]      satp_ppn;
+
     //internal signals for memory request and response
-    mem_req_t  i_mem_req, d_mem_req, d_mem_pen, i_mem_pen;
+    mem_req_t  i_mem_req, d_mem_req;
     mem_res_t  i_mem_res, d_mem_res;
 
     fetch #() fetch_stage
@@ -48,7 +59,7 @@ module astuto
       .rob_full_i        (rob_full || rob_stall       ),
       .flush_o           (flush                       ),
 
-      .instruction_o     (instruction_fetch_decode    ),    // intruction form the Icache
+      .instruction_o     (instruction_fetch_decode    ), // intruction from the Icache
       .instruction_pc_o  (instruction_pc_fetch_decode ),
       .instruction_val_o (instruction_val_fetch_decode),
 
@@ -59,7 +70,10 @@ module astuto
 
       .mem_res_valid_i   (i_mem_res.valid             ),
       .mem_res_addr_i    (i_mem_res.addr              ),
-      .mem_res_data_i    (i_mem_res.data              )
+      .mem_res_data_i    (i_mem_res.data              ),
+
+      .satp_mode_i       (satp_mode                   ),
+      .satp_ppn_i        (satp_ppn                    )
     );
 
     decode #() decode_stage
@@ -81,12 +95,37 @@ module astuto
       .branch_target_o      (branch_target),
       .rob_full_o           (rob_full),
       .rob_stall_o          (rob_stall),
-      .exception_o          (rob_exception)
+      .exception_o          (rob_exception),
+
+      /* ROB CONNECTIONS and for csrrw */
+      .csr_write0_valid_i   (csr_write0_valid            ),
+      .csr_write0_addr_i    (csr_write0_addr             ),
+      .csr_write0_data_i    (csr_write0_data             ),
+
+      .csr_write1_valid_i   (csr_write1_valid            ),
+      .csr_write1_addr_i    (csr_write1_addr             ),
+      .csr_write1_data_i    (csr_write1_data             ),
+
+      .csr_write2_valid_i   (csr_write2_valid            ),
+      .csr_write2_addr_i    (csr_write2_addr             ),
+      .csr_write2_data_i    (csr_write2_data             ),
+
+      .csr_write3_valid_i   (csr_write3_valid            ),
+      .csr_write3_addr_i    (csr_write3_addr             ),
+      .csr_write3_data_i    (csr_write3_data             ),
+      /*csrrw*/
+      .csr_read0_valid_i    (),
+      .csr_read0_addr_i     (),
+      .csr_read0_data_o     (),
+
+      .satp_mode_o          (satp_mode                   ),
+      .satp_ppn_o           (satp_ppn                    )
     );
 
     execute #() execute_stage (
-      .clk_i        (clk_i),
-      .rst_ni       (rst_ni),
+      .clk_i        (clk_i       ),
+      .rst_ni       (rst_ni      ),
+
       .dec_instr_i  (instr_dec_ex),
       .flush_i      (flush),
       .instr_o      (instr_ex_wb),
@@ -94,18 +133,18 @@ module astuto
     );
 
     memory #() memory_stage (
-        .clk_i (clk_i),
-        .rst_ni(rst_ni),
+        .clk_i             (clk_i          ),
+        .rst_ni            (rst_ni         ),
 
-        .valid_i(),
-        .word_access_i(),
-        .addr_i(),
+        .valid_i           (),
+        .word_access_i     (),
+        .addr_i            (),
 
-        .wr_en_i(),
-        .wr_data_i(),
+        .wr_op_i           (),
+        .wr_data_i         (),
 
-        .rd_valid_o(),
-        .rd_data_o(),
+        .rd_valid_o        (),
+        .rd_data_o         (),
 
         .mem_req_valid_o   (d_mem_req.valid),
         .mem_req_addr_o    (d_mem_req.addr ),
@@ -114,30 +153,23 @@ module astuto
 
         .mem_res_valid_i   (d_mem_res.valid),
         .mem_res_addr_i    (d_mem_res.addr ),
-        .mem_res_data_i    (d_mem_res.data )
+        .mem_res_data_i    (d_mem_res.data ),
+
+        .satp_mode_i       (satp_mode      ),
+        .satp_ppn_i        (satp_ppn       )
     );
 
     always_comb begin: mem_req_logic
-        if (res_addr_i == i_mem_pen.addr) begin
-            i_mem_res.valid = res_valid_i;
-            i_mem_res.addr  = res_addr_i;
-            i_mem_res.data  = res_data_i;
-        end else if (res_addr_i == d_mem_pen.addr) begin
-            d_mem_res.valid = res_valid_i;
-            d_mem_res.addr  = res_addr_i;
-            d_mem_res.data  = res_data_i;
-        end else begin
-            i_mem_res.valid = '0;
-            i_mem_res.addr  = '0;
-            i_mem_res.data  = '0;
-            d_mem_res.valid = '0;
-            d_mem_res.addr  = '0;
-            d_mem_res.data  = '0;
-        end
+        req_valid_o   = '0;
+        req_i_cache_o = '0;
+        req_addr_o    = '0;
+        req_wr_o      = '0;
+        req_wr_data_o = '0;
 
         unique case ({i_mem_req.valid, d_mem_req.valid})
             2'b10: begin // Only i_mem_req valid
                 req_valid_o   = i_mem_req.valid;
+                req_i_cache_o = 1'b1;
                 req_addr_o    = i_mem_req.addr;
                 req_wr_o      = i_mem_req.wr;
                 req_wr_data_o = i_mem_req.data;
@@ -145,6 +177,7 @@ module astuto
 
             2'b01: begin // Only d_mem_req valid
                 req_valid_o   = d_mem_req.valid;
+                req_i_cache_o = 1'b0;
                 req_addr_o    = d_mem_req.addr;
                 req_wr_o      = d_mem_req.wr;
                 req_wr_data_o = d_mem_req.data;
@@ -152,6 +185,7 @@ module astuto
 
             2'b11: begin // Both valid (priority to d_mem_req)
                 req_valid_o   = d_mem_req.valid;
+                req_i_cache_o = 1'b0;
                 req_addr_o    = d_mem_req.addr;
                 req_wr_o      = d_mem_req.wr;
                 req_wr_data_o = d_mem_req.data;
@@ -159,23 +193,12 @@ module astuto
 
             default: begin // Neither valid
                 req_valid_o   = '0;
+                req_i_cache_o = '0;
                 req_addr_o    = '0;
                 req_wr_o      = '0;
                 req_wr_data_o = '0;
             end
         endcase
-    end
-
-    always_ff @(posedge clk_i or negedge rst_ni) begin
-        if (~rst_ni) begin
-            i_mem_pen <= '{default: 0};
-            d_mem_pen <= '{default: 0};
-        end else begin
-            if (i_mem_req.valid) i_mem_pen <= i_mem_req;
-            if (res_addr_i == i_mem_pen.addr && i_mem_pen.valid) i_mem_pen <= '{default: 0};
-            if (d_mem_req.valid) d_mem_pen <= d_mem_req;
-            if (res_addr_i == d_mem_pen.addr && d_mem_pen.valid) d_mem_pen <= '{default: 0};
-        end
     end
 
     assign completion_queues[GIQ] = instr_ex_wb;
@@ -185,5 +208,23 @@ module astuto
                                       default: 'b0
                                      };
     assign completion_queues[SIQ] = instr_ex_mul_wb;
+
+    always_comb begin: mem_res_logic
+        i_mem_res = '0;
+        d_mem_res = '0;
+
+        if(res_valid_i) begin
+            if(res_i_cache_i) begin
+                i_mem_res.valid = res_valid_i;
+                i_mem_res.addr  = res_addr_i;
+                i_mem_res.data  = res_data_i;
+            end
+            else begin
+                d_mem_res.valid = res_valid_i;
+                d_mem_res.addr  = res_addr_i;
+                d_mem_res.data  = res_data_i;
+            end
+        end
+    end
 
 endmodule

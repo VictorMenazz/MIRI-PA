@@ -1,15 +1,15 @@
 [*]
 [*] GTKWave Analyzer v3.3.86 (w)1999-2017 BSI
-[*] Thu Jan  9 19:57:55 2025
+[*] Thu Jan  9 20:19:54 2025
 [*]
 [dumpfile] "/home/albert/MIRI-PA/waves.fst"
-[dumpfile_mtime] "Thu Jan  9 19:57:34 2025"
-[dumpfile_size] 14726
+[dumpfile_mtime] "Thu Jan  9 20:08:26 2025"
+[dumpfile_size] 15858
 [savefile] "/home/albert/MIRI-PA/Complete.gtkw"
 [timestart] 783
 [size] 1920 1057
 [pos] -1929 -32
-*-10.168302 7165 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+*-10.168302 5958 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
 [treeopen] tb_top.
 [treeopen] tb_top.dut.
 [treeopen] tb_top.dut.i_astuto_core.
@@ -18,10 +18,11 @@
 [treeopen] tb_top.dut.i_astuto_core.decode_stage.rob_i.
 [treeopen] tb_top.dut.i_astuto_core.execute_stage.
 [treeopen] tb_top.dut.i_astuto_core.fetch_stage.
+[treeopen] tb_top.dut.i_astuto_core.fetch_stage.i_instr_cache.
 [treeopen] tb_top.dut.i_main_memory.
 [treeopen] tb_top.dut.i_main_memory.i_mem_latency.response_queue_logic.
-[sst_width] 252
-[signals_width] 258
+[sst_width] 354
+[signals_width] 459
 [sst_expanded] 1
 [sst_vpaned_height] 437
 @28
@@ -73,7 +74,7 @@ tb_top.dut.i_astuto_core.d_mem_pen.valid
 tb_top.dut.i_astuto_core.d_mem_pen.wr
 @1401200
 -Pending requests
-@c00200
+@800200
 -I-Cache
 @200
 -I-Cache
@@ -93,9 +94,18 @@ tb_top.dut.i_astuto_core.fetch_stage.i_instr_cache.wr_data_i[127:0]
 @22
 tb_top.dut.i_astuto_core.fetch_stage.i_instr_cache.wr_enable_i[15:0]
 tb_top.dut.i_astuto_core.fetch_stage.i_instr_cache.wr_mem_addr_i[15:0]
+tb_top.dut.i_astuto_core.fetch_stage.i_instr_cache.wr_data_i[127:0]
 @28
 tb_top.dut.i_astuto_core.fetch_stage.i_instr_cache.wr_valid_i
-@1401200
+@23
+tb_top.dut.i_astuto_core.fetch_stage.i_instr_cache.cache_mem_n[0][1].data[127:0]
+@22
+tb_top.dut.i_astuto_core.fetch_stage.i_instr_cache.cache_mem_n[0][0].data[127:0]
+tb_top.dut.i_astuto_core.fetch_stage.i_instr_cache.cache_mem_r[0][0].data[127:0]
+tb_top.dut.i_astuto_core.fetch_stage.i_instr_cache.tag[11:0]
+@28
+tb_top.dut.i_astuto_core.fetch_stage.i_instr_cache.set_idx[1:0]
+@1000200
 -I-Cache
 @800200
 -Decode
@@ -263,7 +273,7 @@ tb_top.dut.i_astuto_core.decode_stage.rob_i.rob_head.trans_id[2:0]
 tb_top.dut.i_astuto_core.decode_stage.rob_i.rob_head.valid
 @1401200
 -Rob Head
-@c00201
+@c00200
 -GIQ
 @22
 tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[0].branch_target[15:0]
@@ -298,7 +308,7 @@ tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[0].rs2_val
 tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[0].trans_id[2:0]
 @28
 tb_top.dut.i_astuto_core.decode_stage.rob_i.iq_i[0].valid
-@1401201
+@1401200
 -GIQ
 @c00200
 -SIQ
