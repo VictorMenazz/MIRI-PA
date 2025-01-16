@@ -50,10 +50,10 @@ package astuto_pkg;
     /* CSR REGFILE */
     // CSR addresses for RV32 (Standard)
     parameter int unsigned CSR_ADDR_W  = 12;
-    parameter int unsigned CSR_MCAUSE  = 12'h342;
-    parameter int unsigned CSR_MTVAL   = 12'h343;
-    parameter int unsigned CSR_MEPC    = 12'h341;
-    parameter int unsigned CSR_SATP    = 12'h180;
+    parameter int unsigned CSR_MCAUSE  = 'h342;
+    parameter int unsigned CSR_MTVAL   = 'h343;
+    parameter int unsigned CSR_MEPC    = 'h341;
+    parameter int unsigned CSR_SATP    = 'h180;
     parameter int unsigned SATP_MODE   = 31;
     parameter int unsigned SATP_PPN_W  = 22;
 

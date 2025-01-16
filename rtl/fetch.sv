@@ -41,14 +41,14 @@ module fetch
     logic [CACHE_LINE_BYTES-1:0] wr_enable;
 
     // Internal logic to the cache
-    assign wr_enable = CACHE_LINE_BYTES'(mem_res_valid_i);
+    assign wr_enable = {CACHE_LINE_BYTES{mem_res_valid_i}};
 
     //Instruction TLB
     // Internal signals
     logic [PADDR_W-1:0]               tag;
     logic [PAGE_SIZE_W-1:0]           page_offset;
-    logic [(PADDR_W-PAGE_SIZE_W)-1:0] paddr_tlb, paddr_ptw;
-    logic [PADDR_W-1:0]               paddr;
+    logic [(PADDR_W-PAGE_SIZE_W)-1:0] paddr_tlb;
+    logic [PADDR_W-1:0]               paddr, paddr_ptw;
     logic                             tlb_hit;
     logic                             page_fault;
     logic                             valid_paddr_ptw;
@@ -90,7 +90,7 @@ module fetch
         unique casez ({satp_mode_i, tlb_hit, valid_paddr_ptw})
             {1'b0, 1'b?, 1'b?}: paddr = pc_q[PADDR_W-1:0];
             {1'b1, 1'b1, 1'b?}: paddr = {paddr_tlb, page_offset};
-            {1'b1, 1'b0, 1'b1}: paddr = {paddr_ptw, page_offset};
+            {1'b1, 1'b0, 1'b1}: paddr = {paddr_ptw[7:0], page_offset};
             default: paddr = '0;
         endcase
     end
@@ -126,20 +126,20 @@ module fetch
     // Instruction cache
     cache #() i_instr_cache
     (
-        .clk_i         (clk_i          ),
-        .rst_ni        (rst_ni         ),
+        .clk_i         (clk_i                ),
+        .rst_ni        (rst_ni               ),
 
-        .rd_valid_i    ('b1            ),
-        .rd_mem_addr_i (pc_q           ),
-        .rd_addr_o     (               ), // Not needed for instruction cache
-        .rd_data_o     (cache_data     ),
+        .rd_valid_i    ('b1                  ),
+        .rd_mem_addr_i (paddr[15:0]          ),
+        .rd_addr_o     (                     ), // Not needed for instruction cache
+        .rd_data_o     (cache_data           ),
 
-        .wr_valid_i    (mem_res_valid_i),
-        .wr_enable_i   (wr_enable      ),
-        .wr_mem_addr_i (mem_res_addr_i ),
-        .wr_data_i     (mem_res_data_i ),
+        .wr_valid_i    (mem_res_valid_i      ),
+        .wr_enable_i   (wr_enable            ),
+        .wr_mem_addr_i (mem_res_addr_i[15:0] ),
+        .wr_data_i     (mem_res_data_i       ),
 
-        .hit_o         (cache_hit      )
+        .hit_o         (cache_hit            )
     );
 
     always_comb begin: req_mem
@@ -150,10 +150,10 @@ module fetch
 
         addr_req_n        = addr_req_r;
 
-        if (~cache_hit & (addr_req_r != pc_q)) begin
+        if (~cache_hit & (addr_req_r != paddr)) begin
             mem_req_valid_o = '1;
-            mem_req_addr_o  = pc_q;
-            addr_req_n = pc_q;
+            mem_req_addr_o  = RV32'(paddr);
+            addr_req_n = RV32'(paddr);
         end
     end
 

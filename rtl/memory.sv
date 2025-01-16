@@ -29,14 +29,6 @@ module memory
     input wire logic [MEM_LINE_ADDR_W-1:0] mem_res_addr_i,    // Addres output
     input wire logic [MEM_LINE_W-1:0]      mem_res_data_i,    // Data output for reading from registers
 
-    output var logic                       csr_write2_valid_o,
-    output var logic [CSR_ADDR_W-1:0]      csr_write2_addr_o,
-    output var logic [REG_W-1:0]           csr_write2_data_o,
-
-    output var logic                       csr_write3_valid_o,
-    output var logic [CSR_ADDR_W-1:0]      csr_write3_addr_o,
-    output var logic [REG_W-1:0]           csr_write3_data_o,
-
     input wire logic                       satp_mode_i,       // 0 -> supervisor, 1 -> user (tlb enabled)
     input wire logic [SATP_PPN_W-1:0]      satp_ppn_i         // offset to translate adress
 );
@@ -49,14 +41,14 @@ module memory
     logic [3:0]                       byte_offset;
 
     // Internal logic to the cache
-    assign wr_enable   = CACHE_LINE_BYTES'(mem_res_valid_i);
+    assign wr_enable   = {CACHE_LINE_BYTES{mem_res_valid_i}};
     assign byte_offset = addr_i[3:0];
 
     // Internal signals
     logic [PADDR_W-1:0]               tag;
     logic [PAGE_SIZE_W-1:0]           page_offset;
-    logic [(PADDR_W-PAGE_SIZE_W)-1:0] paddr_tlb, paddr_ptw;
-    logic [PADDR_W-1:0]               paddr;
+    logic [(PADDR_W-PAGE_SIZE_W)-1:0] paddr_tlb;
+    logic [PADDR_W-1:0]               paddr, paddr_ptw;
     logic                             tlb_hit;
     logic                             page_fault;
     logic                             valid_paddr_ptw;
@@ -98,7 +90,7 @@ module memory
         unique casez ({satp_mode_i, tlb_hit, valid_paddr_ptw})
             {1'b0, 1'b?, 1'b?}: paddr = addr_i[PADDR_W-1:0];
             {1'b1, 1'b1, 1'b?}: paddr = {paddr_tlb, page_offset};
-            {1'b1, 1'b0, 1'b1}: paddr = {paddr_ptw, page_offset};
+            {1'b1, 1'b0, 1'b1}: paddr = {paddr_ptw[7:0], page_offset};
             default: paddr = '0;
         endcase
     end
@@ -128,7 +120,7 @@ module memory
         .rst_ni        (rst_ni         ),
 
         .rd_valid_i    (rd_valid_o     ),
-        .rd_mem_addr_i (addr_i         ),
+        .rd_mem_addr_i (paddr[15:0]    ),
         .rd_addr_o     (mem_req_addr_o ),
         .rd_data_o     (cache_data     ),
 
