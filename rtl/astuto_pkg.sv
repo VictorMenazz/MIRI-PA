@@ -50,6 +50,8 @@ package astuto_pkg;
     /* CSR REGFILE */
     // CSR addresses for RV32 (Standard)
     parameter int unsigned CSR_ADDR_W  = 12;
+    parameter int unsigned CSR_CYCLE   = 'hc00;
+    parameter int unsigned CSR_INSTRET = 'hc02;
     parameter int unsigned CSR_MCAUSE  = 'h342;
     parameter int unsigned CSR_MTVAL   = 'h343;
     parameter int unsigned CSR_MEPC    = 'h341;
@@ -95,7 +97,7 @@ package astuto_pkg;
                                 // logic operations
                                 XORL, ORL, ANDL,
                                 // shifts
-                                SRA, SRL, SLL, SRLW, SLLW, SRAW,
+                                SRA, SRL, SLL, SRLW, SLLW, SRAW, SLLI,
                                 // comparisons
                                 LTS, LTU, GES, GEU, EQ, NE,
                                 // jumps

@@ -22,6 +22,7 @@ module rob
         output var logic                                sb_valid_o,    // store buffer can commit the store
         output var logic [TRANS_ID_BITS-1:0]            sb_trans_id_o, // id of the store to send
 
+        output var logic                                completion_o,
         output var logic                                wr_rd_valid_o,
         output var logic [NUM_REGS_W-1:0]               wr_rd_o,
         output var logic [REG_W-1:0]                    wr_rd_data_o,
@@ -79,6 +80,7 @@ module rob
         wr_rd_valid_o       = 0;
         wr_rd_o             = 0;
         wr_rd_data_o        = 0;
+        completion_o        = 0;
 
         exception_o         = 0;
         branch_valid_o      = 0;
@@ -106,6 +108,8 @@ module rob
 
         // commit senior
         if (rob_head.completed) begin
+
+            completion_o        = 1;
 
             wr_rd_valid_o       = ~rob_head.ex.valid ? rob_head.rd_val : 0;
             wr_rd_o             = rob_head.rd;

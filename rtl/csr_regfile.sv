@@ -29,6 +29,8 @@ module csr_regfile
         input wire logic [CSR_ADDR_W-1:0] read0_addr_i,
         output var logic [REG_W-1:0]      read0_data_o,
 
+        input wire logic                  completion_i,
+
         output var logic                  satp_mode_o,
         output var logic [SATP_PPN_W-1:0] satp_ppn_o
     );
@@ -56,12 +58,16 @@ module csr_regfile
     logic [REG_W-1:0] mtval_d, mtval_q;
     logic [REG_W-1:0] mepc_d, mepc_q;
     logic [REG_W-1:0] satp_d, satp_q;
+    logic [REG_W-1:0] instret_d, instret_q;
+    logic [REG_W-1:0] cycle_d, cycle_q;
 
     always_comb begin: write_logic
         mcause_d = mcause_q;
         mtval_d  = mtval_q;
         mepc_d   = mepc_q;
         satp_d   = satp_q;
+        cycle_d  = cycle_q + 1;
+        instret_d = instret_q + completion_i;
 
         if(write0_valid_i) begin
             unique case (write0_addr_i)
@@ -92,10 +98,13 @@ module csr_regfile
 
         if(write3_valid_i) begin
             unique case (write3_addr_i)
-                12'(CSR_MCAUSE): mcause_d = write3_data_i;
-                12'(CSR_MTVAL):  mtval_d  = write3_data_i;
-                12'(CSR_MEPC):   mepc_d   = write3_data_i;
-                default:    satp_d   = write3_data_i;
+                12'(CSR_MCAUSE):  mcause_d  = write3_data_i;
+                12'(CSR_MTVAL):   mtval_d   = write3_data_i;
+                12'(CSR_MEPC):    mepc_d    = write3_data_i;
+                12'(CSR_INSTRET): instret_d = write3_data_i;
+                12'(CSR_CYCLE):   cycle_d   = write3_data_i;
+                12'(CSR_SATP):    satp_d   = write3_data_i;
+                default:  ;
             endcase
         end
     end
@@ -108,7 +117,10 @@ module csr_regfile
                 12'(CSR_MCAUSE): read0_data_o = mcause_q;
                 12'(CSR_MTVAL):  read0_data_o = mtval_q;
                 12'(CSR_MEPC):   read0_data_o = mepc_q;
-                default:    read0_data_o = satp_q;
+                12'(CSR_INSTRET):read0_data_o = instret_q;
+                12'(CSR_CYCLE):  read0_data_o = cycle_q;
+                12'(CSR_SATP):   read0_data_o = satp_q;
+                default: read0_data_o = 0;
             endcase
         end
     end
@@ -121,12 +133,16 @@ module csr_regfile
 	        mcause_q <= '0;
             mtval_q  <= '0;
             mepc_q   <= '0;
+            cycle_q  <= '0;
+            instret_q<= '0;
             satp_q   <= 32'h80008000; //PUT '0 when OS implemented
 	    end else begin
             mcause_q <= mcause_d;
             mtval_q  <= mtval_d;
             mepc_q   <= mepc_d;
+            cycle_q  <= cycle_d;
             satp_q   <= satp_d;
+            instret_q <= instret_d;
         end
     end
 

@@ -38,7 +38,6 @@ module alu
         // Also, we do the Equal substracting a and b and cheching if Z flag == 1
         // We do not care if we add 0 to PC fot the JAL
         op_b_negate = instruction_i.op == SUB | instruction_i.op == EQ;
-        //if (instruction_i.op == ADDI | instruction_i.ip inside {ADDI, LW, LB, SW, SB})
         if (instruction_i.op inside {ADDI, LW, LB, SW, SB})
             b = {instruction_i.imm, 1'b0};
         else
@@ -49,7 +48,7 @@ module alu
     // actual adder
     assign result = $unsigned(a) + $unsigned(b);
     assign z_flag = ~|result[RV32:1];
-    assign result_o = result[RV32:1];
+    assign result_o = instruction_i.op == SLLI ? instruction_i.rs1_data << instruction_i.rs2_data : result[RV32:1];
 
     // In case of JALR set branch target to RS1, else to PC+RS1
     always_comb begin

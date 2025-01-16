@@ -35,7 +35,7 @@ module decode
     logic [REG_W-1:0] bypass_rd;
     logic [1:0] bypass_rsx_valid;
     logic [TRANS_ID_BITS-1:0] trans_id_rob_dec;
-    logic                  rob_wr_rd_valid, rob_stall_q;
+    logic                  rob_wr_rd_valid, rob_stall_q, completion;
     logic [NUM_REGS_W-1:0] rob_wr_rd;
     logic [REG_W-1:0]      rob_wr_rd_data;
 
@@ -79,6 +79,8 @@ module decode
       .clk_i            (clk_i           ),
       .rst_ni           (rst_ni          ),
 
+      .completion_i     (completion      ),
+
       .write0_valid_i   (csr_write0_valid),
       .write0_addr_i    (csr_write0_addr ),
       .write0_data_i    (csr_write0_data ),
@@ -118,6 +120,7 @@ module decode
       .sb_valid_o         (sb_valid_o),
       .sb_trans_id_o      (sb_trans_id_o),
 
+      .completion_o       (completion),
       .wr_rd_valid_o      (rob_wr_rd_valid),
       .wr_rd_o            (rob_wr_rd),
       .wr_rd_data_o       (rob_wr_rd_data),

@@ -35,6 +35,7 @@ module decoder
 
         unique case (instr.rtype.opcode)
             riscv::Alu: begin
+
                 dec_instr.fu      = (instr.rtype.funct7 == 7'b000_0001) ? MULT : ALU;
                 dec_instr.rs1     = instr.rtype.rs1;
                 dec_instr.rs2     = instr.rtype.rs2;
@@ -46,6 +47,7 @@ module decoder
 
                 unique case ({instr.rtype.funct7, instr.rtype.funct3})
                     {7'b000_0000, 3'b000}: dec_instr.op = ADD;
+                    {7'b000_0000, 3'b001}: dec_instr.op = SLL;
                     {7'b010_0000, 3'b000}: dec_instr.op = SUB;
                     {7'b000_0001, 3'b000}: dec_instr.op = MUL;
                     default: begin
@@ -67,10 +69,10 @@ module decoder
                 dec_instr.rd [4:0]  = instr.itype.rd;
                 dec_instr.rs1_val   = 1'b1;
                 dec_instr.rd_val    = 1'b1;
-                dec_instr.op        = ADDI;  // Always an add, because we only have this instruction in this OP code, and out NOP is also and ADDI
-                dec_instr.imm       = {20'(fetch_instruction_i[31]),fetch_instruction_i[31:20]};
+                dec_instr.op        = instr.itype.funct3 == 001 ? SLLI : ADDI;  // Always an add, because we only have this instruction in this OP code, and out NOP is also and ADDI
+                dec_instr.imm       = instr.itype.funct3 == 001 ? fetch_instruction_i[24:20] : {20'(fetch_instruction_i[31]),fetch_instruction_i[31:20]};
                 dec_instr.valid     = 1'b1;
-                if (|instr.itype.funct3)    // We only allow ADDI, so any other funct3 is illegal
+                if (|instr.itype.funct3[14:13])    // We only allow ADDI and SLLI, so any other funct3 is illegal
                     illegal_instr = 1'b1;
             end
             riscv::Load: begin
@@ -155,7 +157,7 @@ module decoder
                         dec_instr.rs1[4:0]  = instr.itype.rs1;
                         dec_instr.rd [4:0]  = instr.itype.rd;
                         dec_instr.imm       = {20'(0),fetch_instruction_i[31:20]};
-                        if (!(fetch_instruction_i[31:20] inside {CSR_MCAUSE, CSR_MTVAL, CSR_MEPC, CSR_SATP}))
+                        if (!(fetch_instruction_i[31:20] inside {CSR_MCAUSE, CSR_MTVAL, CSR_MEPC, CSR_SATP, CSR_INSTRET, CSR_CYCLE}))
                             illegal_instr = 1;
                     end
                     3'b010: begin //CSRRS
@@ -165,7 +167,7 @@ module decoder
                         dec_instr.rs1[4:0]  = instr.itype.rs1;
                         dec_instr.rd [4:0]  = instr.itype.rd;
                         dec_instr.imm       = {20'(0),fetch_instruction_i[31:20]};
-                        if (!(fetch_instruction_i[31:20] inside {CSR_MCAUSE, CSR_MTVAL, CSR_MEPC, CSR_SATP}))
+                        if (!(fetch_instruction_i[31:20] inside {CSR_MCAUSE, CSR_MTVAL, CSR_MEPC, CSR_SATP, CSR_INSTRET, CSR_CYCLE}))
                             illegal_instr = 1;
                     end
                     default: illegal_instr = 1'b1;
