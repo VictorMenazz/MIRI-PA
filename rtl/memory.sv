@@ -194,10 +194,10 @@ module memory
 
         addr_req_n        = addr_req_r;
 
-        if (~cache_hit & (addr_req_r != req_addr)) begin
+        if (~cache_hit & (addr_req_r != paddr[15:0])) begin
             mem_req_valid_o = '1;
-            mem_req_addr_o  = RV32'(req_addr);
-            addr_req_n = RV32'(req_addr);
+            mem_req_addr_o  = RV32'(paddr[15:0]);
+            addr_req_n      = RV32'(paddr[15:0]);
         end
     end
 

@@ -1,26 +1,26 @@
 [*]
 [*] GTKWave Analyzer v3.3.118 (w)1999-2023 BSI
-[*] Thu Jan 16 20:28:50 2025
+[*] Thu Jan 16 22:33:24 2025
 [*]
 [dumpfile] "/nfs/workspaces/vmena/MIRI-PA/waves.fst"
-[dumpfile_mtime] "Thu Jan 16 20:22:04 2025"
-[dumpfile_size] 100211
+[dumpfile_mtime] "Thu Jan 16 22:32:32 2025"
+[dumpfile_size] 21597
 [savefile] "/nfs/workspaces/vmena/MIRI-PA/vmena_waves.gtkw"
-[timestart] 0
-[size] 3440 1366
+[timestart] 6346
+[size] 1920 1006
 [pos] -1 -1
-*-9.000000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+*-9.000000 6300 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
 [treeopen] TOP.
 [treeopen] TOP.tb_top.
 [treeopen] TOP.tb_top.dut.
 [treeopen] TOP.tb_top.dut.i_astuto_core.
-[treeopen] TOP.tb_top.dut.i_astuto_core.fetch_stage.
 [treeopen] TOP.tb_top.dut.i_astuto_core.memory_stage.
+[treeopen] TOP.tb_top.dut.i_astuto_core.memory_stage.i_data_cache.
 [treeopen] TOP.tb_top.dut.i_main_memory.i_mem_latency.
-[sst_width] 375
-[signals_width] 373
+[sst_width] 278
+[signals_width] 224
 [sst_expanded] 1
-[sst_vpaned_height] 423
+[sst_vpaned_height] 446
 @200
 -MEMORY
 @28
@@ -49,6 +49,10 @@ TOP.tb_top.dut.i_main_memory.res_valid_o
 TOP.tb_top.dut.i_main_memory.res_addr_o[15:0]
 [color] 1
 TOP.tb_top.dut.i_main_memory.res_data_o[127:0]
+@420
+TOP.astuto_pkg.MEM_SIZE_LINES_W
+@22
+TOP.tb_top.dut.i_main_memory.req_addr[15:0]
 TOP.tb_top.dut.i_main_memory.res_data[127:0]
 @200
 -FETCH STAGE
@@ -148,6 +152,14 @@ TOP.tb_top.dut.i_astuto_core.memory_stage.instruction_i.op[6:0]
 @22
 TOP.tb_top.dut.i_astuto_core.memory_stage.instruction_i.target[31:0]
 TOP.tb_top.dut.i_astuto_core.memory_stage.instruction_i.rs2_data[31:0]
+@28
+TOP.tb_top.dut.i_astuto_core.memory_stage.cache_hit
+@22
+TOP.tb_top.dut.i_astuto_core.memory_stage.req_addr[15:0]
+@28
+TOP.tb_top.dut.i_astuto_core.memory_stage.mem_req_valid_o
+@23
+TOP.tb_top.dut.i_astuto_core.memory_stage.mem_req_addr_o[15:0]
 @200
 -dtlb
 @28
@@ -162,14 +174,50 @@ TOP.tb_top.dut.i_astuto_core.memory_stage.i_dtlb.wr_valid_i
 @22
 [color] 2
 TOP.tb_top.dut.i_astuto_core.memory_stage.i_dtlb.wr_data_i[7:0]
-@23
 [color] 2
 TOP.tb_top.dut.i_astuto_core.memory_stage.i_dtlb.wr_mem_addr_i[19:0]
 @28
 [color] 2
 TOP.tb_top.dut.i_astuto_core.memory_stage.i_dtlb.wr_enable_i[0]
+@22
+[color] 2
+TOP.tb_top.dut.i_astuto_core.memory_stage.i_dtlb.rd_data_o[7:0]
 @200
 -dptw
+@28
+[color] 3
+TOP.tb_top.dut.i_astuto_core.memory_stage.i_data_ptw.clk_i
+[color] 3
+TOP.tb_top.dut.i_astuto_core.memory_stage.i_data_ptw.tlb_miss_i
+@22
+[color] 3
+TOP.tb_top.dut.i_astuto_core.memory_stage.i_data_ptw.vaddr_i[31:0]
+[color] 3
+TOP.tb_top.dut.i_astuto_core.memory_stage.i_data_ptw.satp_ppn_i[21:0]
+@28
+[color] 3
+TOP.tb_top.dut.i_astuto_core.memory_stage.i_data_ptw.tlb_wr_valid_o
+@22
+[color] 3
+TOP.tb_top.dut.i_astuto_core.memory_stage.i_data_ptw.tlb_wr_data_o[19:12]
+[color] 3
+TOP.tb_top.dut.i_astuto_core.memory_stage.i_data_ptw.tlb_wr_vpn_o[19:0]
+@200
 -dcache
+@28
+TOP.tb_top.dut.i_astuto_core.memory_stage.i_data_cache.clk_i
+TOP.tb_top.dut.i_astuto_core.memory_stage.i_data_cache.rd_valid_i
+@22
+TOP.tb_top.dut.i_astuto_core.memory_stage.i_data_cache.rd_mem_addr_i[15:0]
+@28
+TOP.tb_top.dut.i_astuto_core.memory_stage.i_data_cache.wr_valid_i
+@22
+TOP.tb_top.dut.i_astuto_core.memory_stage.i_data_cache.wr_mem_addr_i[15:0]
+TOP.tb_top.dut.i_astuto_core.memory_stage.i_data_cache.wr_enable_i[15:0]
+TOP.tb_top.dut.i_astuto_core.memory_stage.i_data_cache.wr_data_i[127:0]
+TOP.tb_top.dut.i_astuto_core.memory_stage.i_data_cache.rd_addr_o[15:0]
+TOP.tb_top.dut.i_astuto_core.memory_stage.i_data_cache.rd_data_o[127:0]
+@28
+TOP.tb_top.dut.i_astuto_core.memory_stage.i_data_cache.hit_o
 [pattern_trace] 1
 [pattern_trace] 0
