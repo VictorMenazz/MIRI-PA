@@ -96,9 +96,9 @@ module memory
         paddr = '0;
 
         unique casez ({satp_mode_i, tlb_hit, valid_paddr_ptw})
-            {1'b1, 1'b?, 1'b?}: paddr = addr_i[PADDR_W-1:0];
-            {1'b0, 1'b1, 1'b?}: paddr = {paddr_tlb, page_offset};
-            {1'b0, 1'b0, 1'b1}: paddr = {paddr_ptw, page_offset};
+            {1'b0, 1'b?, 1'b?}: paddr = addr_i[PADDR_W-1:0];
+            {1'b1, 1'b1, 1'b?}: paddr = {paddr_tlb, page_offset};
+            {1'b1, 1'b0, 1'b1}: paddr = {paddr_ptw, page_offset};
             default: paddr = '0;
         endcase
     end

@@ -17,7 +17,7 @@ module tb_top;
 		$dumpvars(0, tb_top);
 		$display("Loading memory...");
 		$readmemh("tests/compile/test.hex", dut.i_main_memory.data, 4096); //0x1000
-		//$readmemh("tests/compile/test.hex", dut.i_main_memory.data;
+        //$readmemh("verif/performance/firmware.hex", dut.i_main_memory.data, 4096); //0x1000
 
 	    // Apply reset for 20ns
 	    #200ps
