@@ -65,36 +65,36 @@ module csr_regfile
 
         if(write0_valid_i) begin
             unique case (write0_addr_i)
-                CSR_MCAUSE: mcause_d = write0_data_i;
-                CSR_MTVAL:  mtval_d  = write0_data_i;
-                CSR_MEPC:   mepc_d   = write0_data_i;
+                12'(CSR_MCAUSE): mcause_d = write0_data_i;
+                12'(CSR_MTVAL):  mtval_d  = write0_data_i;
+                12'(CSR_MEPC):   mepc_d   = write0_data_i;
                 default:    satp_d   = write0_data_i;
             endcase
         end
 
         if(write1_valid_i) begin
             unique case (write1_addr_i)
-                CSR_MCAUSE: mcause_d = write1_data_i;
-                CSR_MTVAL:  mtval_d  = write1_data_i;
-                CSR_MEPC:   mepc_d   = write1_data_i;
+                12'(CSR_MCAUSE): mcause_d = write1_data_i;
+                12'(CSR_MTVAL):  mtval_d  = write1_data_i;
+                12'(CSR_MEPC):   mepc_d   = write1_data_i;
                 default:    satp_d   = write1_data_i;
             endcase
         end
 
         if(write2_valid_i) begin
             unique case (write2_addr_i)
-                CSR_MCAUSE: mcause_d = write2_data_i;
-                CSR_MTVAL:  mtval_d  = write2_data_i;
-                CSR_MEPC:   mepc_d   = write2_data_i;
+                12'(CSR_MCAUSE): mcause_d = write2_data_i;
+                12'(CSR_MTVAL):  mtval_d  = write2_data_i;
+                12'(CSR_MEPC):   mepc_d   = write2_data_i;
                 default:    satp_d   = write2_data_i;
             endcase
         end
 
         if(write3_valid_i) begin
             unique case (write3_addr_i)
-                CSR_MCAUSE: mcause_d = write3_data_i;
-                CSR_MTVAL:  mtval_d  = write3_data_i;
-                CSR_MEPC:   mepc_d   = write3_data_i;
+                12'(CSR_MCAUSE): mcause_d = write3_data_i;
+                12'(CSR_MTVAL):  mtval_d  = write3_data_i;
+                12'(CSR_MEPC):   mepc_d   = write3_data_i;
                 default:    satp_d   = write3_data_i;
             endcase
         end
@@ -105,9 +105,9 @@ module csr_regfile
 
         if(read0_valid_i) begin
             unique case (read0_addr_i)
-                CSR_MCAUSE: read0_data_o = mcause_q;
-                CSR_MTVAL:  read0_data_o = mtval_q;
-                CSR_MEPC:   read0_data_o = mepc_q;
+                12'(CSR_MCAUSE): read0_data_o = mcause_q;
+                12'(CSR_MTVAL):  read0_data_o = mtval_q;
+                12'(CSR_MEPC):   read0_data_o = mepc_q;
                 default:    read0_data_o = satp_q;
             endcase
         end
