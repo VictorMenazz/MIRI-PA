@@ -35,6 +35,26 @@ module rob
         output var logic [MEM_LINE_ADDR_W-1:0]          target_o,
         output var logic                                stall_o,
 
+        output var logic                                write0_valid_o,
+        output var logic [CSR_ADDR_W-1:0]               write0_addr_o,
+        output var logic [REG_W-1:0]                    write0_data_o,
+
+        output var logic                                write1_valid_o,
+        output var logic [CSR_ADDR_W-1:0]               write1_addr_o,
+        output var logic [REG_W-1:0]                    write1_data_o,
+
+        output var logic                                write2_valid_o,
+        output var logic [CSR_ADDR_W-1:0]               write2_addr_o,
+        output var logic [REG_W-1:0]                    write2_data_o,
+
+        output var logic                                write3_valid_o,
+        output var logic [CSR_ADDR_W-1:0]               write3_addr_o,
+        output var logic [REG_W-1:0]                    write3_data_o,
+
+        output var logic                                read0_valid_o,
+        output var logic [CSR_ADDR_W-1:0]               read0_addr_o,
+        input wire logic [REG_W-1:0]                    read0_data_i,
+
         output var exception_t                          exception_o
     );
 
@@ -54,32 +74,38 @@ module rob
 
     assign rob_head = rob_q[head_q];
 
-    always_comb begin
-        tail_d = tail_q;
-        head_d = head_q;
-        rob_d  = rob_q;
+    always_comb begin: commit
         wr_rd_valid_o       = 0;
         wr_rd_o             = 0;
         wr_rd_data_o        = 0;
+
+        exception_o         = 0;
+        branch_valid_o      = 0;
+        target_o            = 0;
         // Store Buffer
         // we have to check on
         sb_valid_o          = 0;
         sb_trans_id_o       = 0;
 
-        exception_o         = 0;
-        branch_valid_o      = 0;
-        target_o            = 0;
-
-        // new entry
-        if (instruction_i.valid && ~full_o && ~stall_o) begin
-            rob_d[tail_q] = instruction_i;
-            tail_d = (tail_q + 1) % GL_ENTRIES;
-        end
+        write0_valid_o = 0;
+        write0_addr_o  = 0;
+        write0_data_o  = 0;
+        write1_valid_o = 0;
+        write1_addr_o  = 0;
+        write1_data_o  = 0;
+        write2_valid_o = 0;
+        write2_addr_o  = 0;
+        write2_data_o  = 0;
+        write3_valid_o = 0;
+        write3_addr_o  = 0;
+        write3_data_o  = 0;
+        read0_valid_o  = 0;
+        read0_addr_o   = 0;
 
         // commit senior
         if (rob_head.completed) begin
 
-            wr_rd_valid_o       = ~rob_head.ex.valid ? rob_head.completed : 0;
+            wr_rd_valid_o       = ~rob_head.ex.valid ? rob_head.rd_val : 0;
             wr_rd_o             = rob_head.rd;
             wr_rd_data_o        = rob_head.rd_data;
             // Store Buffer
@@ -88,13 +114,54 @@ module rob
             sb_trans_id_o       = rob_head.trans_id;
 
             exception_o         = rob_head.ex;
-            branch_valid_o      = rob_head.fu == CTRL_FLOW && rob_head.valid && rob_head.completed;
+            branch_valid_o      = rob_head.fu == CTRL_FLOW && rob_head.valid;
             target_o            = rob_head.target;
 
+            // Update MCAUSE
+            if (rob_head.ex.valid) begin
+                write0_valid_o = 1;
+                write0_addr_o  = CSR_MCAUSE;
+                write0_data_o  = rob_head.ex.cause;
+                write1_valid_o = 1;
+                write1_addr_o  = CSR_MTVAL;
+                write1_data_o  = rob_head.ex.tval;
+                write2_valid_o = 1;
+                write2_addr_o  = CSR_MEPC;
+                write2_data_o  = rob_head.pc;
+            end
+            if (rob_head.op == CSR_WRITE) begin
+                write3_valid_o = 1;
+                write3_addr_o  = rob_head.imm[12:0];
+                write3_data_o  = rob_head.rs1_data;
+                read0_valid_o  = 1;
+                read0_addr_o   = rob_head.imm[12:0];
+                wr_rd_data_o   = read0_data_i;
+            end
+            if (rob_head.op == SRET) begin
+                write3_valid_o = 1;
+                write3_addr_o  = CSR_SATP;
+                read0_valid_o  = 1;
+                read0_addr_o   = CSR_SATP;
+                write3_data_o  = {1'b0,read0_data_i[30:0]};
+            end
+        end
+    end
+
+    always_comb begin // push and pop in rob
+        tail_d = tail_q;
+        head_d = head_q;
+        rob_d  = rob_q;
+
+        // commit senior
+        if (rob_head.completed) begin
             head_d              = (head_q + 1) % GL_ENTRIES;
             rob_d[head_q] = '{op: ADD, fu: NOP, ex: '{default: '0}, default: 'b0};
-//            rob_d[head_q].valid = 0;
-//            rob_d[head_q].completed = 0;
+        end
+
+        // new entry
+        if (instruction_i.valid && ~full_o && ~stall_o) begin
+            rob_d[tail_q] = instruction_i;
+            tail_d = (tail_q + 1) % GL_ENTRIES;
         end
 
         // ALU_wb port TODO possible 2 cycle from _ff on ALU and here
@@ -113,7 +180,7 @@ module rob
             rob_d[iq_i[MIQ].trans_id] = iq_i[MIQ];
         end
 
-    end
+    end // push and pop
 
     always_comb begin: depencencies
         stall_o = 0;
@@ -218,7 +285,8 @@ module rob
             bypass_rd_data_o      = snoop_stages_i[min_index].rd_data;
             bypass_rsx_valid_o[1] = 1'b1;
         end
-    end
+    end // bypasses
+
 
     always_ff @(posedge clk_i or negedge rst_ni) begin
         if (~rst_ni) begin

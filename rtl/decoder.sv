@@ -8,6 +8,7 @@ module decoder
     #() (
         input wire logic [RV32-1:0] fetch_instruction_i,
         input wire logic [PC_W-1:0] fetch_pc_i,
+        input var  priv_lvl_t       priv_i,
         input wire logic [TRANS_ID_BITS-1:0] trans_id_i,
 
         output var instr_t          dec_instr_o
@@ -127,6 +128,29 @@ module decoder
                 dec_instr.rd[4:0]   = instr.utype.rd;
                 dec_instr.rd_val    = 1'b1;
                 dec_instr.imm       = {11'(fetch_instruction_i[31]),fetch_instruction_i[31],fetch_instruction_i[19:12],fetch_instruction_i[20],fetch_instruction_i[30:21], 1'b0};
+                dec_instr.valid     = 1'b1;
+            end
+            // CSR
+            riscv::System: begin
+                dec_instr.fu        = CSR;
+                unique case (instr.itype.funct3)
+                    3'b000: begin
+                        if (instr.itype.imm == 12'b1_0000_0010 && priv_i == PRIV_LVL_S)
+                            dec_instr.op = SRET;
+                        else
+                            illegal_instr = 1;
+                    end
+                    3'b001: begin
+                        dec_instr.op  = CSR_WRITE;
+                        dec_instr.rd_val    = 1'b1;
+                        dec_instr.rs1[4:0]  = instr.itype.rs1;
+                        dec_instr.rd [4:0]  = instr.itype.rd;
+                        dec_instr.imm       = {20'(0),fetch_instruction_i[31:20]};
+                        if (!(fetch_instruction_i[31:20] inside {CSR_MCAUSE, CSR_MTVAL, CSR_MEPC, CSR_SATP}))
+                            illegal_instr = 1;
+                    end
+                    default: illegal_instr = 1'b1;
+                endcase
                 dec_instr.valid     = 1'b1;
             end
             default: illegal_instr = fetch_instruction_i != 'b0;

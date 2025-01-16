@@ -57,6 +57,12 @@ package astuto_pkg;
     parameter int unsigned SATP_MODE   = 31;
     parameter int unsigned SATP_PPN_W  = 22;
 
+    typedef enum logic[1:0] {
+      PRIV_LVL_M = 2'b11,
+      PRIV_LVL_S = 2'b01,
+      PRIV_LVL_U = 2'b00
+    } priv_lvl_t;
+
     /* CACHE */
     parameter int unsigned NUM_WAYS = 1;
     parameter int unsigned CACHE_LINES = 4;
