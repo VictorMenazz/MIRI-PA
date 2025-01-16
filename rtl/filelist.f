@@ -13,7 +13,7 @@ execute.sv
 memory.sv
 main_memory.sv
 mem_latency.sv
-writeback.sv
+store_buffer.sv
 cache.sv
 plru.sv
 ptw.sv

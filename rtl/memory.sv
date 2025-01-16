@@ -108,7 +108,7 @@ module memory
         .rst_ni         (rst_ni         ),
 
         .tlb_miss_i     (page_fault     ),
-        .vaddr_i        (instr_d.target),
+        .vaddr_i        (instr_d.target ),
         .satp_ppn_i     (satp_ppn_i     ),
         .valid_paddr_o  (valid_paddr_ptw),
         .paddr_o        (paddr_ptw      ),
@@ -135,6 +135,32 @@ module memory
         .wr_data_i     (mem_res_data_i ),
 
         .hit_o         (cache_hit      )
+    );
+
+
+    store_buffer #() i_store_buffer (
+        .clk_i         (clk_i),
+        .rst_ni        (),
+
+        .push_i        (), //Push to sb
+        .addr_i        (), //Addr to write
+        .data_i        (), //Data to write in addr_i
+        .size_i        (), //Acces_type: 1-> word, 0 -> byte
+
+        .rd_valid_i    (), //Read operation
+        .rd_addr_i     (), //Address to read
+        .rd_size_i     (), //Acces_type: 1-> word, 0 -> byte
+        .rd_data_o     (), //Data requested to read
+        .rd_full_coll_o(), //1: all read data inside sb entry
+        .rd_part_coll_o(), //1: some bytes inside sb entry
+
+        .pop_i         (), //Pop of the head valid
+        .wr_addr_o     (), //Store address
+        .wr_data_o     (), //Data to store
+        .wr_size_o     (), //Acces_type: 1-> word, 0 -> byte
+        .wr_valid_o    (), //Store going to the cache valid
+
+        .flush_sb_i    () //flush all stores
     );
 
     always_comb begin: req_mem
@@ -177,18 +203,18 @@ module memory
         if (instr_d.valid & instr_d.fu == LOAD) begin
             if (instr_d.op == SW) begin
                 // Word access
-                wr_data[(byte_offset*8) +: 32] = instr_d.rs2;
+                wr_data[(byte_offset*8) +: 32] = instr_d.rs2_data;
                 wr_en_st[byte_offset +: 4] = 4'b1111; // Enable 4 bytes
             end
             else begin
                 // Byte access
-                wr_data[(byte_offset*8) +: 8] = instr_d.rs2[7:0];
+                wr_data[(byte_offset*8) +: 8] = instr_d.rs2_data[7:0];
                 wr_en_st[byte_offset] = 1'b1; // Enable 1 byte
             end
         end
     end
 
-    always_ff @(posedge clk_i or negedge rst_ni)begin : proc_ffs
+    always_ff @(posedge clk_i or negedge rst_ni) begin : proc_ffs
         if (~rst_ni) begin
             addr_req_r <= '0;
 	        instr_q <= '{op: ADD,

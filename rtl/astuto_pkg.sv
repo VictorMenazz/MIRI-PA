@@ -78,6 +78,17 @@ package astuto_pkg;
     parameter int unsigned TLB_TAG_W = 20; // VPN size
     parameter int unsigned TLB_PPN_W = 8;  // PPN size
 
+    /* STORE BUFFER */
+    typedef struct packed {
+        logic               valid;
+        logic [PADDR_W-1:0] addr;
+        logic [REG_W-1:0]   data;
+        logic               size;
+    } sb_entry_t;
+
+    parameter int unsigned MAIN_SB_ENTRIES   = 4;
+    parameter int unsigned MAIN_SB_ENTRIES_W = $clog2(MAIN_SB_ENTRIES);
+
     // pillados de arianne, podemos definir solo los que usaremos o dejar estos
     typedef enum logic [6:0] { // basic ALU op
                                 ADD, SUB, ADDW, SUBW, ADDI,
