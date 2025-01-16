@@ -10,15 +10,15 @@ module memory
     input wire logic                       clk_i,
     input wire logic                       rst_ni,
 
-    input wire logic                       valid_i,
-    input wire logic                       word_access_i,
-    input wire logic [VADDR_W-1:0]         addr_i,
+    input wire logic                       valid_i,           // Valid operation
+    input wire logic                       word_access_i,     // 1: word access, 0: byte access
+    input wire logic [VADDR_W-1:0]         addr_i,            // Address to operate in
 
-    input wire logic                       wr_op_i,           // It's a write operation
-    input wire logic [RV32-1:0]            wr_data_i,
+    input wire logic                       wr_op_i,           // 1: write, 0: read
+    input wire logic [RV32-1:0]            wr_data_i,         // data to write into sb
 
-    output var logic                       rd_valid_o,
-    output var logic [RV32-1:0]            rd_data_o,
+    output var logic                       rd_valid_o,        // Read valid
+    output var logic [RV32-1:0]            rd_data_o,         // Read data
 
     output var logic                       mem_req_valid_o,   // Valid request
     output var logic [MEM_LINE_ADDR_W-1:0] mem_req_addr_o,    // Address input (for selecting registers)
@@ -34,6 +34,7 @@ module memory
 );
 
     logic                             cache_hit;
+    logic [RV32-1:0]                  addr_req_n, addr_req_r;
     logic [CACHE_LINE_W-1:0]          cache_data;
     logic [CACHE_LINE_W-1:0]          wr_data;
     logic [CACHE_LINE_BYTES-1:0]      wr_en_st;
@@ -132,6 +133,21 @@ module memory
         .hit_o         (cache_hit      )
     );
 
+    always_comb begin: req_mem
+        mem_req_valid_o   = '0;
+        mem_req_addr_o    = '0;
+        mem_req_wr_o      = '0;
+        mem_req_wr_data_o = '0;
+
+        addr_req_n        = addr_req_r;
+
+        if (~cache_hit & (addr_req_r != paddr)) begin
+            mem_req_valid_o = '1;
+            mem_req_addr_o  = RV32'(paddr);
+            addr_req_n = RV32'(paddr);
+        end
+    end
+
     always_comb begin: prepare_data_to_write
         wr_data  = '0;
         wr_en_st = '0;
@@ -147,6 +163,14 @@ module memory
                 wr_data[(byte_offset*8) +: 8] = wr_data_i[7:0];
                 wr_en_st[byte_offset] = 1'b1; // Enable 1 byte
             end
+        end
+    end
+
+    always_ff @(posedge clk_i or negedge rst_ni)begin : proc_ffs
+        if (~rst_ni) begin
+            addr_req_r <= '0;
+        end else begin
+            addr_req_r <= addr_req_n;
         end
     end
 
