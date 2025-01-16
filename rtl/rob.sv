@@ -137,7 +137,11 @@ module rob
                 write3_data_o  = rob_head.rs1_data;
                 read0_valid_o  = rob_head.rd;
                 read0_addr_o   = rob_head.imm[12:0];
-                wr_rd_data_o   = read0_data_i;
+                if (rob_head.op == CSR_WRITE)
+                    wr_rd_data_o   = read0_data_i;
+                else
+                    wr_rd_data_o   = read0_data_i | rob_head.rs1_data;
+
                 if (rob_head.imm[12:0] == CSR_SATP & write3_valid_o)
                     flush_o=1;
             end

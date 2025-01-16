@@ -174,11 +174,11 @@ module fetch
     always_comb begin
         //maybe we have to flop the flush
         flush_o = 1'b0;
-        if (branch_valid_i) begin// target already has pc+branch or direct_jump depending if its BRANCH or JAL
-            pc_d = target_i;
-            flush_o = 1'b1;
-        end else if (exception_i.valid) begin
+        if (exception_i.valid) begin
             pc_d = EXCEPTION_PC;
+            flush_o = 1'b1;
+        end else if (branch_valid_i) begin// target already has pc+branch or direct_jump depending if its BRANCH or JAL
+            pc_d = target_i;
             flush_o = 1'b1;
         end else if (~cache_hit | (satp_mode_i & ~tlb_hit) | rob_full_i)
             pc_d = pc_q;
