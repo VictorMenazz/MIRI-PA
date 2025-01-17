@@ -62,15 +62,10 @@ module rob
 
     instr_t [GL_ENTRIES-1:0] rob_q, rob_d;
     instr_t rob_head;
-    logic [TRANS_ID_BITS-1:0] head_q, head_d, tail_q, tail_d, min_index, min_dist, bypass_trans;
-    logic [TRANS_ID_BITS-1:0] min_index_snp, min_dist_snp, bypass_trans_snp;
-    logic [TRANS_ID_BITS-1:0] normalized [2:0];
-    logic [TRANS_ID_BITS-1:0] normalized_snp [2:0];
-    logic empty, bypass_valid, bypass_head, bypass_valid_snp;
+    logic [TRANS_ID_BITS-1:0] head_q, head_d, tail_q, tail_d;
 
     // read on head (oldest); write on tail (youngest)
     assign full_o = (tail_q + 1) % GL_ENTRIES == head_q;
-    assign empty  = tail_q == head_q;
 
     assign trans_id_o = tail_q; // if full_o is true, that trans_id is invalid
 
@@ -205,8 +200,8 @@ module rob
                     )
                     && bypass_rsx_valid_o == 0                                         // we dont have a bypass
                     && rob_q[i].valid                                                  // the entry is valid
+                    && !rob_q[i].completed                                             // the entry is valid
                     && i != instruction_i.trans_id                                     // we are not checking ourselves
-                    //&& ~iq_i[min_index].completed
                     && instruction_i.valid                                             // the intruction comming is valid
                 ) begin
                     stall_o = 1'b1;
@@ -215,90 +210,17 @@ module rob
         end
     end
 
-    always_comb begin: bypass
-        min_dist         = -1;
-        min_dist_snp     = -1;
-        min_index        = 0;
-        min_index_snp    = 0;
-        normalized       = '{default: '0};
-        normalized_snp   = '{default: '0};
-        bypass_trans     = 0;
-        bypass_trans_snp = 0;
-        bypass_rd_data_o    = '0;
-        bypass_rsx_valid_o  = '0;
+    bypass_unit i_bypass_unit (
+        .instruction_i      (instruction_i),
+        .iq_i               (iq_i),
+        .snoop_stages_i     (snoop_stages_i),
 
-    // Commit bypass
-        // 1st check if we need to bypass from the thing we are doing writeback
-        bypass_head  = (rob_head.valid && rob_head.trans_id != instruction_i.trans_id
-                        && rob_head.completed && instruction_i.valid);
+        .rob_i              (rob_q),
+        .head_i             (head_q),
 
-        if ((instruction_i.rs1 == rob_head.rd && instruction_i.rs1_val) && bypass_head) begin
-            bypass_rd_data_o      = rob_head.rd_data;
-            bypass_rsx_valid_o[0] = 1'b1;
-        end
-        if ((instruction_i.rs2 == rob_head.rd && instruction_i.rs2_val) && bypass_head) begin
-            bypass_rd_data_o      = rob_head.rd_data;
-            bypass_rsx_valid_o[1] = 1'b1;
-        end
-
-    // Completion bypasses
-        // 2nd check if we need to bypass from completion ports
-        for (int i = 0; i < 3; i++) begin
-            // Normalize position relative to head
-            if (iq_i[i].valid && iq_i[i].completed) begin
-                if (iq_i[i].trans_id >= head_q) begin
-                    normalized[i] = iq_i[i].trans_id - head_q;
-                end else begin
-                    normalized[i] = iq_i[i].trans_id + GL_ENTRIES - head_q;
-                end
-                if (rob_q[iq_i[i].trans_id].valid && normalized[i] < min_dist) begin
-                    min_dist = normalized[i];
-                    min_index = i;
-                end
-            end
-        end
-        bypass_trans = iq_i[min_index].trans_id;
-        bypass_valid = (rob_q[bypass_trans].valid && bypass_trans != instruction_i.trans_id
-                        && iq_i[min_index].completed && instruction_i.valid);
-
-        if ((instruction_i.rs1 == rob_q[bypass_trans].rd && instruction_i.rs1_val) && bypass_valid) begin
-            bypass_rd_data_o      = iq_i[min_index].rd_data;
-            bypass_rsx_valid_o[0] = 1'b1;
-        end
-        if ((instruction_i.rs2 == rob_q[bypass_trans].rd && instruction_i.rs2_val) && bypass_valid) begin
-            bypass_rd_data_o      = iq_i[min_index].rd_data;
-            bypass_rsx_valid_o[1] = 1'b1;
-        end
-
-    // Snoop bypasses
-        // 3rd check if we need to bypass directly from the stage
-        for (int i = 0; i < 3; i++) begin
-            // Normalize position relative to head
-            if (snoop_stages_i[i].valid && snoop_stages_i[i].completed) begin
-                if (snoop_stages_i[i].trans_id >= head_q) begin
-                    normalized_snp[i] = snoop_stages_i[i].trans_id - head_q;
-                end else begin
-                    normalized_snp[i] = snoop_stages_i[i].trans_id + GL_ENTRIES - head_q;
-                end
-                if (rob_q[snoop_stages_i[i].trans_id].valid && normalized_snp[i] < min_dist) begin
-                    min_dist_snp = normalized_snp[i];
-                    min_index_snp = i;
-                end
-            end
-        end
-        bypass_trans_snp = snoop_stages_i[min_index].trans_id;
-        bypass_valid_snp = (rob_q[bypass_trans_snp].valid && bypass_trans_snp != instruction_i.trans_id
-                        && snoop_stages_i[min_index].completed && instruction_i.valid);
-
-        if ((instruction_i.rs1 == rob_q[bypass_trans_snp].rd && instruction_i.rs1_val) && bypass_valid_snp) begin
-            bypass_rd_data_o      = snoop_stages_i[min_index].rd_data;
-            bypass_rsx_valid_o[0] = 1'b1;
-        end
-        if ((instruction_i.rs2 == rob_q[bypass_trans_snp].rd && instruction_i.rs2_val) && bypass_valid_snp) begin
-            bypass_rd_data_o      = snoop_stages_i[min_index].rd_data;
-            bypass_rsx_valid_o[1] = 1'b1;
-        end
-    end // bypasses
+        .bypass_rd_data_o   (bypass_rd_data_o),
+        .bypass_rsx_valid_o (bypass_rsx_valid_o)
+    );
 
 
     always_ff @(posedge clk_i or negedge rst_ni) begin

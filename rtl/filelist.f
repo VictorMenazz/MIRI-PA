@@ -19,6 +19,7 @@ plru.sv
 ptw.sv
 mult.sv
 rob.sv
+bypass.sv
 
 ../verif/tb_top.sv
 //../verif/verif.cpp

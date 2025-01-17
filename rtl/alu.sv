@@ -48,7 +48,7 @@ module alu
     // actual adder
     assign result = $unsigned(a) + $unsigned(b);
     assign z_flag = ~|result[RV32:1];
-    assign result_o = instruction_i.op == SLLI ? instruction_i.rs1_data << instruction_i.rs2_data : result[RV32:1];
+    assign result_o = instruction_i.op == SLLI ? instruction_i.rs1_data << instruction_i.imm : result[RV32:1];
 
     // In case of JALR set branch target to RS1, else to PC+RS1
     always_comb begin
