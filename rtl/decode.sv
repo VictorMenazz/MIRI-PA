@@ -31,7 +31,7 @@ module decode
         output var logic [SATP_PPN_W-1:0] satp_ppn_o
     );
 
-    instr_t dec_instr, dec_instr_q;
+    instr_t dec_instr,  dec_instr_d;
     logic [REG_W-1:0] rs1, rs2;
     logic [REG_W-1:0] bypass_rd;
     logic [1:0] bypass_rsx_valid;
@@ -110,7 +110,7 @@ module decode
       .clk_i,
       .rst_ni,
 
-      .instruction_i      (dec_instr),
+      .instruction_i      (dec_instr_d),
       .iq_i               (completion_queues_i),
       .snoop_stages_i     (snoop_stages_i),
       .flush_i            (flush_i),
@@ -158,9 +158,17 @@ module decode
       .exception_o        (exception_o)
     );
 
+    always_comb begin
+        dec_instr_d = dec_instr;
+        if (rob_full_o | stall_i) begin
+            dec_instr_d.valid    = 0;
+        end
+    end
+
+
     always_ff @(posedge clk_i or negedge rst_ni) begin
         if (~rst_ni | flush_i | flush_o) begin
-	        dec_instr_q <= '{op: ADD,
+	        dec_instr_o <= '{op: ADD,
                              fu: NOP,
                              ex: '{default: '0},
                              default: 'b0
@@ -173,7 +181,7 @@ module decode
             dec_instr_o.rs1_data <= bypass_rsx_valid[0] ? bypass_rd : rob_stall_q && ~rob_stall_o ? rs1 : rs1;
             //dec_instr_o.rs2_data <= bypass_rsx_valid[1] ? bypass_rd : rob_stall_q && ~rob_stall_o ? rs2 : dec_instr.rs2_data;
             dec_instr_o.rs2_data <= bypass_rsx_valid[1] ? bypass_rd : rob_stall_q && ~rob_stall_o ? rs2 : rs1;
-            if (rob_full_o || rob_stall_o || stall_i) begin
+            if (rob_full_o | rob_stall_o | stall_i) begin
                 dec_instr_o.valid    <= 0;
             end
             rob_stall_q <= rob_stall_o;

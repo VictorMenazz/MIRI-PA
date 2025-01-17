@@ -26,8 +26,10 @@ module tb_top;
 
 	    // Run simulation for 200ns
 	    #2000000ps
-        $writememh("output_mem.hex",  dut.i_main_memory.data);
+        //$writememh("output_dcache.hex",  dut.i_astuto_core.memory_stage.i_data_cache.cache_mem_r);
+        //$writememh("output_icache.hex",  dut.i_astuto_core.fetch_stage.i_instr_cache.cache_mem_r);
 		$finish();
+        $writememh("output_mem.hex",  dut.i_main_memory.data);
 	end
 
 	always #100ps clk = ~clk;
