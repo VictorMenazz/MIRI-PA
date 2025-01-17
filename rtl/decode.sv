@@ -160,7 +160,13 @@ module decode
 
     always_comb begin
         dec_instr_d = dec_instr;
+<<<<<<< HEAD
         if (rob_full_o | stall_i | rob_stall_o) begin
+||||||| parent of a22c8d47b321 (Instruction valid was 1 even if stalled)
+        if (rob_full_o | stall_i) begin
+=======
+        if (rob_full_o | stall_i ) begin
+>>>>>>> a22c8d47b321 (Instruction valid was 1 even if stalled)
             dec_instr_d.valid    = 0;
         end
     end
