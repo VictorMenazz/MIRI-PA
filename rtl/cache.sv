@@ -49,7 +49,6 @@ module cache
     // Internal variables
     logic [TAG_W-1:0]                     tag_rd, tag_wr;
     logic [SET_INDEX_W-1:0]               set_idx_rd, set_idx_wr;
-    logic [OFFSET_W:0]                    offset_rd, offset_wr;
     logic [SETS-1:0][SAFE_CLOG2_WAYS-1:0] set_evict_way; // Way selected by PLRU
     logic [WAYS-1:0]                      access_way;    // One-hot access signal for PLRU update
 
@@ -59,10 +58,8 @@ module cache
     // Split the input address into tag, index, and offset
     assign tag_rd     = rd_mem_addr_i[OFFSET_W +: TAG_W];
     assign set_idx_rd = rd_mem_addr_i[OFFSET_W +: SET_INDEX_W];
-    assign offset_rd  = 5'(rd_mem_addr_i[OFFSET_W-1:0]);
     assign tag_wr     = wr_mem_addr_i[OFFSET_W +: TAG_W];
     assign set_idx_wr = wr_mem_addr_i[OFFSET_W +: SET_INDEX_W];
-    assign offset_wr  = 5'(wr_mem_addr_i[OFFSET_W-1:0]);
 
     // Generate block to instantiate PLRU modules for each set
     genvar i;

@@ -7,7 +7,7 @@ module decoder
     import astuto_pkg::*;
     #() (
         input wire logic [RV32-1:0] fetch_instruction_i,
-        input wire logic [PC_W-1:0] fetch_pc_i,
+        input wire logic [RV32-1:0] fetch_pc_i,
         input var  priv_lvl_t       priv_i,
         input wire logic [TRANS_ID_BITS-1:0] trans_id_i,
 
@@ -70,7 +70,7 @@ module decoder
                 dec_instr.rs1_val   = 1'b1;
                 dec_instr.rd_val    = 1'b1;
                 dec_instr.op        = instr.itype.funct3 == 001 ? SLLI : ADDI;  // Always an add, because we only have this instruction in this OP code, and out NOP is also and ADDI
-                dec_instr.imm       = instr.itype.funct3 == 001 ? fetch_instruction_i[24:20] : {20'(fetch_instruction_i[31]),fetch_instruction_i[31:20]};
+                dec_instr.imm       = instr.itype.funct3 == 001 ? 20'(fetch_instruction_i[24:20]) : {20'(fetch_instruction_i[31]),fetch_instruction_i[31:20]};
                 dec_instr.valid     = 1'b1;
                 if (|instr.itype.funct3[14:13])    // We only allow ADDI and SLLI, so any other funct3 is illegal
                     illegal_instr = 1'b1;
@@ -137,7 +137,7 @@ module decoder
                 dec_instr.op        = JAL;
                 dec_instr.rd[4:0]   = instr.utype.rd;
                 dec_instr.rd_val    = 1'b1;
-                dec_instr.imm       = {12'(fetch_instruction_i[31]),fetch_instruction_i[31],fetch_instruction_i[19:12],fetch_instruction_i[20],fetch_instruction_i[30:21], 1'b0};
+                dec_instr.imm       = {11'(fetch_instruction_i[31]),fetch_instruction_i[31],fetch_instruction_i[19:12],fetch_instruction_i[20],fetch_instruction_i[30:21], 1'b0};
                 dec_instr.valid     = 1'b1;
             end
             // CSR

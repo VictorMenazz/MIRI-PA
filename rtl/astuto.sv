@@ -33,7 +33,7 @@ module astuto
     exception_t rob_exception;
 
     logic [RV32-1:0] instruction_fetch_decode, target;
-    logic [MEM_LINE_ADDR_W-1:0] instruction_pc_fetch_decode;
+    logic [RV32-1:0] instruction_pc_fetch_decode;
     logic instruction_val_fetch_decode, flush, rob_flush;
 
     logic                       satp_mode;
