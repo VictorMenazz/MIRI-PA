@@ -127,7 +127,7 @@ module cache
         if (wr_valid_i) begin
             // Write to the cache if valid
             for (int way = 0; way < WAYS; ++way) begin
-                if (cache_mem_r[way][set_idx_wr].valid | cache_mem_r[way][set_idx_wr].tag == tag_wr) begin
+                if (cache_mem_r[way][set_idx_wr].valid & cache_mem_r[way][set_idx_wr].tag == tag_wr) begin
                     cache_mem_n[way][set_idx_wr].dirty = 1'b1;
                     // Write data based on wr_enable_i
                     for (int i = 0; i < CACHE_L_B; i++) begin

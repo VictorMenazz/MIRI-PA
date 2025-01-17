@@ -39,11 +39,6 @@ module memory
     logic [3:0]                       byte_offset;
 
     instr_t instr_d, instr_q;
-    assign instr_d = (instr_q.trans_id != instruction_i.trans_id
-                        && instruction_i.valid
-                        && instruction_i.fu inside {LOAD, STORE}
-                        ) ?
-                    instruction_i : instr_q;
 
     // Internal logic to the cache
     assign wr_enable   = {CACHE_LINE_BYTES{mem_res_valid_i}};
@@ -138,8 +133,8 @@ module memory
 
         .wr_valid_i    (cache_wr_valid ),
         .wr_enable_i   (cache_wr_en    ),
-        .wr_mem_addr_i (cache_wr_addr ),
-        .wr_data_i     (mem_res_data_i ),
+        .wr_mem_addr_i (cache_wr_addr  ),
+        .wr_data_i     (cache_wr_data  ),
 
         .hit_o         (cache_hit      )
     );
@@ -162,10 +157,10 @@ module memory
         .clk_i          (clk_i                             ),
         .rst_ni         (rst_ni                            ),
 
-        .push_i         (), //Push to sb
-        .addr_i         (), //Addr to write
-        .data_i         (), //Data to write in addr_i
-        .size_i         (), //Acces_type: 1-> word, 0 -> byte
+        .push_i         (sb_push                           ), //Push to sb
+        .addr_i         (paddr                             ), //Addr to write
+        .data_i         (instr_d.rs2_data                  ), //Data to write in addr_i
+        .size_i         (instr_d.op == SW                  ), //Acces_type: 1-> word, 0 -> byte
 
         .rd_valid_i     (instr_d.valid & instr_d.fu == LOAD), //Read operation
         .rd_addr_i      (paddr                             ), //Address to read
@@ -194,7 +189,7 @@ module memory
 
         addr_req_n        = addr_req_r;
 
-        if (~cache_hit & (addr_req_r != paddr[15:0])) begin
+        if (~cache_hit & (addr_req_r != paddr[15:0]) & cache_rd_valid) begin
             mem_req_valid_o = '1;
             mem_req_addr_o  = RV32'(paddr[15:0]);
             addr_req_n      = RV32'(paddr[15:0]);
@@ -205,7 +200,7 @@ module memory
 
     always_comb begin: rd_logic
         mem_snoop_o           = instr_d;
-        mem_snoop_o.completed = '0; // we also need to complete Stores but we have to wait for the SB to be implemented TODO
+        mem_snoop_o.completed = '0;
         mem_snoop_o.rd_data   = '0;
 
         if(cache_hit & cache_rd_valid) begin
@@ -217,15 +212,27 @@ module memory
                 mem_snoop_o.rd_data = RV32'(cache_data[(byte_offset*8) +: 8]);
             end
         end
-    end
 
-    //TODO
-    always_comb begin: sb_inputs
         sb_push = '0;
 
-        if(instr_d.fu == STORE) begin
+        if(instr_d.fu == STORE & ~instr_d.completed) begin
             if(~sb_full) begin
+                sb_push               = 1'b1;
+                mem_snoop_o.completed = 1'b1;
             end
+        end
+    end
+
+    always_comb begin: next_instr_logic
+        instr_d = instr_q;
+
+        if(((instr_q.completed == 1'b1) | (instr_q.valid == 1'b0))
+           & instruction_i.valid
+           & instruction_i.fu inside {LOAD, STORE}) begin
+            instr_d = instruction_i;
+        end
+        else if(instruction_o.completed) begin
+            instr_d.completed = 1'b1;
         end
     end
 
