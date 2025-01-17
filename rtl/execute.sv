@@ -109,7 +109,8 @@ module execute
                 instr_o.branch_val    <= branch;
                 instr_o.target        <= target;
                 instr_o.rd_data       <= result;
-                instr_o.valid         <= 1;
+                instr_o.valid         <= stall_buffer.valid;
+                //instr_o.valid         <= 1Y;
                 instr_o.completed     <= (dec_instr_i.fu == ALU || dec_instr_i.fu == CTRL_FLOW || dec_instr_i.fu == CSR) && dec_instr_i.valid;
 
             end else if ((!mem_stall_i) || (mem_stall_i
