@@ -183,7 +183,7 @@ module decoder
             default: illegal_instr = fetch_instruction_i != 'b0;
         endcase
 
-        if (illegal_instr || !dec_instr.valid) begin
+        if (illegal_instr || (!dec_instr.valid & fetch_pc_valid_i)) begin
             dec_instr.ex.cause = riscv::ILLEGAL_INSTR;
             dec_instr.ex.valid = 1'b1;
             dec_instr.valid    = 1'b0;

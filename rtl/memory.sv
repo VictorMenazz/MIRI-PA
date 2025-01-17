@@ -249,7 +249,7 @@ module memory
             end
         end
         else if(instr_d.fu == STORE & ~instr_d.completed & tlb_hit) begin
-            if(~sb_full) begin
+            if(~sb_full & ~flush_i) begin // dont push to the SB if we are flushing
                 sb_push               = 1'b1;
                 mem_snoop_o.completed = 1'b1;
             end

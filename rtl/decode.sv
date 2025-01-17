@@ -59,6 +59,7 @@ module decode
       .fetch_pc_i           (fetch_pc_i),
       .fetch_pc_predict_i   (fetch_pc_predict_i),
       .fetch_predict_i      (fetch_predict_i),
+      .fetch_pc_valid_i     (fetch_pc_valid_i),
       .trans_id_i           (trans_id_rob_dec),
       .priv_i               (astuto_pkg::priv_lvl_t'({1'b0 ,satp_ppn_o})),
       .dec_instr_o          (dec_instr)
