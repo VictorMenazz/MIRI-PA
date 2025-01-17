@@ -34,7 +34,11 @@ module rob
 
         // branches and exceptions
         output var logic                                branch_valid_o,
+        output var logic                                branch_not_taken_o,
+        output var logic                                prediction_o,
         output var logic [MEM_LINE_ADDR_W-1:0]          target_o,
+        output var logic [MEM_LINE_ADDR_W-1:0]          culprit_pc_o,
+        output var logic [MEM_LINE_ADDR_W-1:0]          predict_pc_o,
         output var logic                                stall_o,
 
         output var logic                                write0_valid_o,
@@ -80,7 +84,11 @@ module rob
 
         exception_o         = 0;
         branch_valid_o      = 0;
+        branch_not_taken_o  = 0;
+        prediction_o        = 0;
         target_o            = 0;
+        culprit_pc_o        = 0;
+        predict_pc_o        = 0;
         // Store Buffer
         // we have to check on
         sb_valid_o          = 0;
@@ -117,6 +125,10 @@ module rob
 
             exception_o         = rob_head.ex;
             branch_valid_o      = rob_head.fu == CTRL_FLOW && rob_head.valid && rob_head.branch_val;
+            branch_not_taken_o  = (rob_head.fu == CTRL_FLOW && rob_head.valid && !rob_head.branch_val);
+            prediction_o        = rob_head.prediction;
+            culprit_pc_o        = rob_head.pc;
+            predict_pc_o        = rob_head.prediction_pc;
             target_o            = rob_head.target;
 
             // Update MCAUSE

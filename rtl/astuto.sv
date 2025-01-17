@@ -28,13 +28,13 @@ module astuto
 
     logic rob_wr_completed, branch_val, rob_full, sb_valid, rob_stall, mem_stall, alu_stall;
     logic [5:0] rob_wb_rd;
-    logic [RV32-1:0] rob_wb_rd_data;
+    logic [RV32-1:0] rob_wb_rd_data, culprit_pc, predict_pc;
     logic [TRANS_ID_BITS-1:0] trans_id_rob_dec, sb_trans_id;
     exception_t rob_exception;
 
     logic [RV32-1:0] instruction_fetch_decode, target;
-    logic [RV32-1:0] instruction_pc_fetch_decode;
-    logic instruction_val_fetch_decode, flush, rob_flush;
+    logic [RV32-1:0] instruction_pc_fetch_decode, instruction_pc_prd_fetch_decode;
+    logic instruction_prd_fetch_decode, instruction_val_fetch_decode, flush, rob_flush, branch_not_taken, prediction;
 
     logic                       satp_mode;
     logic [SATP_PPN_W-1:0]      satp_ppn;
@@ -51,6 +51,10 @@ module astuto
 
       .target_i          (target                      ), // if its a JAL the target is already encoded
       .branch_valid_i    (branch_val                  ), // 1 if branch or JAL
+      .branch_not_taken_i(branch_not_taken            ),
+      .prediction_i      (prediction                  ),
+      .culprit_pc_i      (culprit_pc                  ),
+      .predict_pc_i      (predict_pc                  ),
 
       .exception_i       (rob_exception               ),
       .rob_full_i        (rob_full || rob_stall || alu_stall ),
@@ -59,6 +63,8 @@ module astuto
       .instruction_o     (instruction_fetch_decode    ), // intruction from the Icache
       .instruction_pc_o  (instruction_pc_fetch_decode ),
       .instruction_val_o (instruction_val_fetch_decode),
+      .instruction_prd_o (instruction_prd_fetch_decode),
+      .instruction_pc_prd_o (instruction_pc_prd_fetch_decode),
 
       .mem_req_valid_o   (i_mem_req.valid             ),
       .mem_req_addr_o    (i_mem_req.addr              ),
@@ -81,6 +87,8 @@ module astuto
       .fetch_instruction_i  (instruction_fetch_decode),
       .fetch_pc_i           (instruction_pc_fetch_decode),
       .fetch_pc_valid_i     (instruction_val_fetch_decode),
+      .fetch_predict_i      (instruction_prd_fetch_decode),
+      .fetch_pc_predict_i   (instruction_pc_prd_fetch_decode),
 
       .flush_i              (flush),
       .completion_queues_i  (completion_queues),
@@ -92,6 +100,10 @@ module astuto
       .sb_trans_id_o        (sb_trans_id),
       .branch_valid_o       (branch_val),
       .target_o             (target),
+      .branch_not_taken_o   (branch_not_taken),
+      .prediction_o         (prediction),
+      .culprit_pc_o         (culprit_pc),
+      .predict_pc_o         (predict_pc),
       .rob_full_o           (rob_full),
       .rob_stall_o          (rob_stall),
       .flush_o              (rob_flush),

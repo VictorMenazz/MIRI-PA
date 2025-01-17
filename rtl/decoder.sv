@@ -8,6 +8,8 @@ module decoder
     #() (
         input wire logic [RV32-1:0] fetch_instruction_i,
         input wire logic [RV32-1:0] fetch_pc_i,
+        input wire logic [RV32-1:0] fetch_pc_predict_i,
+        input wire logic            fetch_predict_i,
         input var  priv_lvl_t       priv_i,
         input wire logic [TRANS_ID_BITS-1:0] trans_id_i,
 
@@ -23,6 +25,8 @@ module decoder
 
     always_comb begin
 	    dec_instr = '{pc: fetch_pc_i,
+                      prediction: fetch_predict_i,
+                      prediction_pc: fetch_pc_predict_i,
                       op: ADD,
                       fu: NOP,
                       trans_id: trans_id_i,

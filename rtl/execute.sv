@@ -80,11 +80,15 @@ module execute
                 instr_o.rd_data       <= result;
                 instr_o.completed     <= (dec_instr_i.fu == ALU || dec_instr_i.fu == CTRL_FLOW || dec_instr_i.fu == CSR) && dec_instr_i.valid;
             end else if (mem_stall_i && (dec_instr_i.fu == LOAD | dec_instr_i.fu == STORE)) begin
-                instr_o <= '{op: ADD,
-                            fu: NOP,
-                            ex: '{default: '0},
-                            default: 'b0
-                           };
+                //instr_o <= '{op: ADD,
+                  //          fu: NOP,
+                    //        ex: '{default: '0},
+                      //      default: 'b0
+                        //   };
+                instr_o <= dec_instr_i;
+                instr_o.rd_data       <= result;
+                instr_o.completed     <= 0;
+                instr_o.valid          <= 0;
                 alu_stall_o <= 1;
             end
 

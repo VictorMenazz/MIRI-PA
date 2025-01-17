@@ -11,7 +11,11 @@ module fetch
         input wire logic                       rst_ni,
 
         input wire logic                       branch_valid_i,
+        input wire logic                       branch_not_taken_i,
+        input wire logic                       prediction_i,
         input wire logic [RV32-1:0]            target_i,
+        input wire logic [RV32-1:0]            predict_pc_i,
+        input wire logic [RV32-1:0]            culprit_pc_i,
 
         input wire exception_t                 exception_i,
         input wire logic                       rob_full_i,
@@ -19,7 +23,9 @@ module fetch
 
         output var [RV32-1:0]                  instruction_o,     // Instruction from memory
         output var [RV32-1:0]                  instruction_pc_o,  // Instruction pc
+        output var [RV32-1:0]                  instruction_pc_prd_o,  // Instruction pc
         output var logic                       instruction_val_o, // Valid instruction
+        output var logic                       instruction_prd_o, // Did we predict something
 
         output var logic                       mem_req_valid_o,   // Valid request
         output var logic [PADDR_W-1:0]         mem_req_addr_o,    // Address input (for selecting registers)
@@ -56,6 +62,9 @@ module fetch
     logic                             tlb_write_valid;
     logic [(VADDR_W-PAGE_SIZE_W)-1:0] tlb_write_addr;
     logic [(PADDR_W-PAGE_SIZE_W)-1:0] tlb_write_data;
+
+    logic                       predict;
+    logic [RV32-1:0]            predict_pc;
 
     // Split virtual address into VPN and offset
     assign tag         = pc_q[31:12];
@@ -176,18 +185,39 @@ module fetch
         end
     end
 
+    bp #() i_bp
+    (
+        .clk_i (clk_i),
+        .rst_ni (rst_ni),
+
+        .branch_valid_i(branch_valid_i),
+        .misspredict_i (target_i != predict_pc_i & predict & branch_valid_i),
+        .target_i(target_i),
+        .culprit_pc_i(culprit_pc_i),
+
+        .pc_i(pc_q),
+
+        .predict_val_o(predict),
+        .predict_pc_o(predict_pc)
+    );
+
     always_comb begin
         //maybe we have to flop the flush
         flush_o = 1'b0;
         if (exception_i.valid) begin
             pc_d = EXCEPTION_PC;
             flush_o = 1'b1;
-        end else if (branch_valid_i) begin// target already has pc+branch or direct_jump depending if its BRANCH or JAL
+        end else if (branch_not_taken_i & prediction_i) begin
+            pc_d = culprit_pc_i + 4;
+            flush_o = 1'b1;
+        end else if ((branch_valid_i & !prediction_i) || (target_i != predict_pc_i & predict & branch_valid_i)) begin
             pc_d = target_i;
             flush_o = 1'b1;
         end else if (~cache_hit | (satp_mode_i & ~tlb_hit) | rob_full_i)
             pc_d = pc_q;
-        else
+        else if (predict) begin
+            pc_d = predict_pc;
+        end else
             pc_d = pc_q + 32'd4;
     end
 
@@ -203,5 +233,7 @@ module fetch
 
     assign instruction_val_o = cache_hit;
     assign instruction_pc_o  = pc_q;
+    assign instruction_prd_o = predict;
+    assign instruction_pc_prd_o = predict_pc;
 
 endmodule

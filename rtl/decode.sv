@@ -10,7 +10,9 @@ module decode
 
         input wire logic [RV32-1:0]       fetch_instruction_i,
         input wire logic [RV32-1:0]       fetch_pc_i,
+        input wire logic [RV32-1:0]       fetch_pc_predict_i,
         input wire logic                  fetch_pc_valid_i,
+        input wire logic                  fetch_predict_i,
 
         input wire logic                  flush_i,
         input wire instr_t [NUM_COMPLETION_PORTS-1:0]   completion_queues_i, // Completion ports
@@ -21,7 +23,11 @@ module decode
         output var logic                                sb_valid_o,    // store buffer can commit the store
         output var logic [TRANS_ID_BITS-1:0]            sb_trans_id_o, // id of the store to send
         output var logic                                branch_valid_o,
+        output var logic                                branch_not_taken_o,
+        output var logic                                prediction_o,
         output var logic [MEM_LINE_ADDR_W-1:0]          target_o,
+        output var logic [MEM_LINE_ADDR_W-1:0]          predict_pc_o,
+        output var logic [MEM_LINE_ADDR_W-1:0]          culprit_pc_o,
         output var logic                                rob_full_o,
         output var logic                                rob_stall_o,
         output var logic                                flush_o,
@@ -51,6 +57,8 @@ module decode
     (
       .fetch_instruction_i  (fetch_instruction_i),
       .fetch_pc_i           (fetch_pc_i),
+      .fetch_pc_predict_i   (fetch_pc_predict_i),
+      .fetch_predict_i      (fetch_predict_i),
       .trans_id_i           (trans_id_rob_dec),
       .priv_i               (astuto_pkg::priv_lvl_t'({1'b0 ,satp_ppn_o})),
       .dec_instr_o          (dec_instr)
@@ -132,6 +140,10 @@ module decode
 
       .branch_valid_o     (branch_valid_o),
       .target_o           (target_o),
+      .branch_not_taken_o (branch_not_taken_o),
+      .prediction_o       (prediction_o),
+      .culprit_pc_o       (culprit_pc_o),
+      .predict_pc_o       (predict_pc_o),
       .stall_o            (rob_stall_o),
 
       .write0_valid_o   (csr_write0_valid),
@@ -160,7 +172,7 @@ module decode
 
     always_comb begin
         dec_instr_d = dec_instr;
-        if (rob_full_o | stall_i ) begin
+        if (rob_full_o | stall_i) begin
             dec_instr_d.valid    = 0;
         end
     end

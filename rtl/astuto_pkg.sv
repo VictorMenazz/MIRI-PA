@@ -170,6 +170,8 @@ package astuto_pkg;
         logic                       rd_val;
         logic                       branch_val;
         logic [31:0]                target;
+        logic [31:0]                prediction_pc;
+        logic                       prediction;
         logic [31:0]                imm;
         logic                       valid;
         logic                       completed;
