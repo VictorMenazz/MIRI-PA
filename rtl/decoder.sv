@@ -8,6 +8,7 @@ module decoder
     #() (
         input wire logic [RV32-1:0] fetch_instruction_i,
         input wire logic [RV32-1:0] fetch_pc_i,
+        input wire logic            fetch_pc_valid_i,
         input wire logic [RV32-1:0] fetch_pc_predict_i,
         input wire logic            fetch_predict_i,
         input var  priv_lvl_t       priv_i,
@@ -182,10 +183,12 @@ module decoder
             default: illegal_instr = fetch_instruction_i != 'b0;
         endcase
 
-        if (illegal_instr) begin
+        if (illegal_instr || !dec_instr.valid) begin
             dec_instr.ex.cause = riscv::ILLEGAL_INSTR;
             dec_instr.ex.valid = 1'b1;
             dec_instr.valid    = 1'b0;
+            dec_instr.completed = 1'b1;
+            dec_instr.valid    = 1'b1;
         end
     end
 
