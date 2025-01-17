@@ -148,8 +148,14 @@ module rob
                 write2_valid_o = 1;
                 write2_addr_o  = CSR_MEPC;
                 write2_data_o  = rob_head.pc;
+                write3_valid_o = 1;
+                write3_addr_o  = CSR_SATP;
+                read0_valid_o  = 1;
+                read0_addr_o   = CSR_SATP;
+                flush_o        = 1;
+                write3_data_o  = {1'b0,read0_data_i[30:0]};
             end
-            if (rob_head.op == CSR_WRITE || rob_head.op == CSR_SET) begin
+            else if (rob_head.op == CSR_WRITE || rob_head.op == CSR_SET) begin
                 write3_valid_o = rob_head.rs1_val;
                 write3_addr_o  = rob_head.imm[12:0];
                 write3_data_o  = rob_head.rs1_data;
@@ -163,13 +169,13 @@ module rob
                 if (rob_head.imm[12:0] == CSR_SATP & write3_valid_o)
                     flush_o=1;
             end
-            if (rob_head.op == SRET) begin
+            else if (rob_head.op == SRET) begin
                 write3_valid_o = 1;
                 write3_addr_o  = CSR_SATP;
                 read0_valid_o  = 1;
                 read0_addr_o   = CSR_SATP;
                 flush_o        = 1;
-                write3_data_o  = {1'b0,read0_data_i[30:0]};
+                write3_data_o  = {1'b1,read0_data_i[30:0]};
             end
         end
     end
