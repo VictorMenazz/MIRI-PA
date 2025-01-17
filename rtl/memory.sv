@@ -231,6 +231,7 @@ module memory
             mem_snoop_o.ex.tval   = instr_d.target;
         end
         else if(sb_rd_full_coll & cache_rd_valid) begin
+            mem_snoop_o.completed = cache_rd_valid;
             if(instr_d.op == LW) begin
                 mem_snoop_o.rd_data = sb_rd_data;
             end
