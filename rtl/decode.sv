@@ -178,9 +178,10 @@ module decode
             dec_instr_o          <= dec_instr;
             dec_instr_o.trans_id <= trans_id_rob_dec;
             //dec_instr_o.rs1_data <= bypass_rsx_valid[0] ? bypass_rd : rob_stall_q && ~rob_stall_o ? rs1 : dec_instr.rs1_data;
+            //dec_instr_o.rs1_data <= bypass_rsx_valid[0] ? bypass_rd : rob_stall_q && ~rob_stall_o ? rs1 : rs1;
             dec_instr_o.rs1_data <= bypass_rsx_valid[0] ? bypass_rd : rob_stall_q && ~rob_stall_o ? rs1 : rs1;
             //dec_instr_o.rs2_data <= bypass_rsx_valid[1] ? bypass_rd : rob_stall_q && ~rob_stall_o ? rs2 : dec_instr.rs2_data;
-            dec_instr_o.rs2_data <= bypass_rsx_valid[1] ? bypass_rd : rob_stall_q && ~rob_stall_o ? rs2 : rs1;
+            dec_instr_o.rs2_data <= bypass_rsx_valid[1] ? bypass_rd : rob_stall_q && ~rob_stall_o ? rs2 : rs2;
             if (rob_full_o | rob_stall_o | stall_i) begin
                 dec_instr_o.valid    <= 0;
             end

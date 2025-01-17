@@ -30,6 +30,7 @@ module alu
 
     always_comb begin
         if (instruction_i.op == EQ || instruction_i.op == JALR || instruction_i.op == JAL)
+        //if (instruction_i.op == JALR || instruction_i.op == JAL)
             a = {(32-MEM_LINE_ADDR_W)'('b0) , instruction_i.pc, 1'b1};
         else
             a = {instruction_i.rs1_data, 1'b1};
@@ -61,6 +62,6 @@ module alu
         else
             target_o = result[PC_W:1];
 
-        branch_val_o    = instruction_i.op == EQ ? z_flag : (instruction_i.op == JALR || instruction_i.op == JAL);
+        branch_val_o    = instruction_i.op == EQ ? instruction_i.rs1_data == instruction_i.rs2_data  : (instruction_i.op == JALR || instruction_i.op == JAL);
     end
 endmodule
