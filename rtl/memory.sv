@@ -208,7 +208,7 @@ module memory
             mem_req_wr_o        = 1'b1;
             mem_req_wr_data_o   = cache_data;
         end
-        else if ((~cache_hit & (addr_req_r != paddr[15:0]) & (instr_d.valid & instr_d.fu inside {LOAD, STORE}))) begin
+        else if (~eviction_needed & (~cache_hit & (addr_req_r != paddr[15:0]) & (instr_d.valid & instr_d.fu inside {LOAD, STORE}))) begin
             mem_req_valid_o     = 1'b1;
             mem_req_addr_o      = RV32'(paddr[15:0]);
             addr_req_n          = RV32'(paddr[15:0]);

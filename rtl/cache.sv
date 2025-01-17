@@ -171,6 +171,24 @@ module cache
                 end
             end
         end
+
+        if (evict_valid_o) begin
+            if (rd_valid_i) begin
+                for (int way = 0; way < WAYS; ++way) begin
+                    if (cache_mem_r[way][set_idx_rd].valid & cache_mem_r[way][set_idx_rd].dirty) begin
+                        cache_mem_n[way][set_idx_rd].valid = 1'b0;
+                    end
+                end
+            end
+            else if (wr_valid_i) begin
+                for (int way = 0; way < WAYS; ++way) begin
+                    if (cache_mem_r[way][set_idx_wr].valid & cache_mem_r[way][set_idx_wr].tag != tag_wr
+                            & cache_mem_r[way][set_idx_wr].dirty) begin
+                            cache_mem_n[way][set_idx_wr].valid = 1'b0;
+                    end
+                end
+            end
+        end
     end
 
     assign hit_o = rd_hit | wr_hit;
