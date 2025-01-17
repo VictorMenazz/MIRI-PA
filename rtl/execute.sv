@@ -10,12 +10,14 @@ module execute
         input wire logic            rst_ni,
         input var  instr_t          dec_instr_i,
         input wire logic            flush_i,
+        input wire logic            mem_stall_i,
 
         output var instr_t          instr_snoop_o,     // data computed in this cycle
         output var instr_t          instr_mul_snoop_o,
 
         output var instr_t          instr_o,
-        output var instr_t          instr_mul_o
+        output var instr_t          instr_mul_o,
+        output var logic            alu_stall_o
     );
 
     logic [RV32-1:0] result, result_mult;
@@ -43,7 +45,8 @@ module execute
     always_comb begin
         instr_snoop_o = dec_instr_i;
         instr_snoop_o.rd_data       = result;
-        instr_snoop_o.completed     = (dec_instr_i.fu == ALU || dec_instr_i.fu == CTRL_FLOW) && dec_instr_i.valid;
+        instr_snoop_o.completed     = (dec_instr_i.fu == ALU || dec_instr_i.fu == CTRL_FLOW || dec_instr_i.fu == CSR) && dec_instr_i.valid;
+
         instr_mul_snoop_o           = dec_instr_i;
         instr_mul_snoop_o.trans_id  = trans_id_mult;
         instr_mul_snoop_o.rd_data   = result_mult;
@@ -52,41 +55,43 @@ module execute
 
 
     always_ff @(posedge clk_i or negedge rst_ni) begin
-        if (~rst_ni) begin
-            instr_o = '{op: ADD,
+        if (~rst_ni || flush_i) begin
+            instr_o <= '{op: ADD,
                         fu: NOP,
                         ex: '{default: '0},
                         default: 'b0
                        };
-            instr_mul_o = '{op: ADD,
+            instr_mul_o <= '{op: ADD,
                         fu: NOP,
                         ex: '{default: '0},
                         default: 'b0
                        };
+            alu_stall_o <= 0;
         end else begin
-            if (flush_i) begin
-                instr_o = '{op: ADD,
+            alu_stall_o <= 0;
+
+            if ((!mem_stall_i) || (mem_stall_i
+                                    & (dec_instr_i.fu == ALU || dec_instr_i.fu == CTRL_FLOW || dec_instr_i.fu == CSR)
+                                    & dec_instr_i.valid )
+                ) begin
+                instr_o <= dec_instr_i;
+                instr_o.branch_val    <= branch;
+                instr_o.target        <= target;
+                instr_o.rd_data       <= result;
+                instr_o.completed     <= (dec_instr_i.fu == ALU || dec_instr_i.fu == CTRL_FLOW || dec_instr_i.fu == CSR) && dec_instr_i.valid;
+            end else if (mem_stall_i) begin
+                instr_o <= '{op: ADD,
                             fu: NOP,
                             ex: '{default: '0},
                             default: 'b0
                            };
-                instr_mul_o = '{op: ADD,
-                            fu: NOP,
-                            ex: '{default: '0},
-                            default: 'b0
-                           };
-            end else begin
-                instr_o = dec_instr_i;
-                instr_o.branch_val    = branch;
-                instr_o.target = target;
-                instr_o.rd_data       = result;
-                //instr_o.completed     = (dec_instr_i.fu == ALU || dec_instr_i.fu == CTRL_FLOW || dec_instr_i) && dec_instr_i.valid;
-                instr_o.completed     = (dec_instr_i.fu == ALU || dec_instr_i.fu == CTRL_FLOW || dec_instr_i.fu == CSR) && dec_instr_i.valid;
-                instr_mul_o           = dec_instr_i;
-                instr_mul_o.trans_id  = trans_id_mult;
-                instr_mul_o.rd_data   = result_mult;
-                instr_mul_o.completed = result_mult_val;
+                alu_stall_o <= 1;
             end
+
+            instr_mul_o           <= dec_instr_i;
+            instr_mul_o.trans_id  <= trans_id_mult;
+            instr_mul_o.rd_data   <= result_mult;
+            instr_mul_o.completed <= result_mult_val;
         end
     end
 endmodule

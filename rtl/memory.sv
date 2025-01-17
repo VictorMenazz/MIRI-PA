@@ -14,6 +14,7 @@ module memory
 
     output var instr_t                     instruction_o,
     output var instr_t                     mem_snoop_o,
+    output var logic                       mem_stall_o,
 
     output var logic                       mem_req_valid_o,   // Valid request
     output var logic [MEM_LINE_ADDR_W-1:0] mem_req_addr_o,    // Address input (for selecting registers)

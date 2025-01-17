@@ -26,7 +26,7 @@ module astuto
     instr_t [NUM_COMPLETION_PORTS-1:0] completion_queues; // Completion ports
     instr_t [NUM_COMPLETION_PORTS-1:0] snoop_stages;
 
-    logic rob_wr_completed, branch_val, rob_full, sb_valid, rob_stall;
+    logic rob_wr_completed, branch_val, rob_full, sb_valid, rob_stall, mem_stall, alu_stall;
     logic [5:0] rob_wb_rd;
     logic [RV32-1:0] rob_wb_rd_data;
     logic [TRANS_ID_BITS-1:0] trans_id_rob_dec, sb_trans_id;
@@ -52,7 +52,7 @@ module astuto
       .branch_valid_i    (branch_val                  ), // 1 if branch or JAL
 
       .exception_i       (rob_exception               ),
-      .rob_full_i        (rob_full || rob_stall       ),
+      .rob_full_i        (rob_full || rob_stall || alu_stall ),
       .flush_o           (flush                       ),
 
       .instruction_o     (instruction_fetch_decode    ), // intruction from the Icache
@@ -84,6 +84,7 @@ module astuto
       .flush_i              (flush),
       .completion_queues_i  (completion_queues),
       .snoop_stages_i       (snoop_stages),
+      .stall_i              (alu_stall),
 
       .dec_instr_o          (instr_dec_ex),
       .sb_valid_o           (sb_valid),
@@ -105,10 +106,13 @@ module astuto
 
       .dec_instr_i        (instr_dec_ex),
       .flush_i            (flush || rob_flush),
+      .mem_stall_i        (mem_stall),
+
       .instr_snoop_o      (ex_snoop),
       .instr_mul_snoop_o  (ex_mul_snoop),
       .instr_o            (instr_ex_wb),
-      .instr_mul_o        (instr_ex_mul_wb)
+      .instr_mul_o        (instr_ex_mul_wb),
+      .alu_stall_o        (alu_stall)
     );
 
     memory #() memory_stage (
@@ -119,6 +123,7 @@ module astuto
 
         .instruction_o     (instr_mem_wb   ),
         .mem_snoop_o       (mem_snoop      ),
+        .mem_stall_o       (mem_stall      ),
 
         .mem_req_valid_o   (d_mem_req.valid),
         .mem_req_addr_o    (d_mem_req.addr ),

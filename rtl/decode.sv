@@ -15,6 +15,7 @@ module decode
         input wire logic                  flush_i,
         input wire instr_t [NUM_COMPLETION_PORTS-1:0]   completion_queues_i, // Completion ports
         input wire instr_t [NUM_COMPLETION_PORTS-1:0]   snoop_stages_i,
+        input wire logic                  stall_i,
 
         output var instr_t                              dec_instr_o,
         output var logic                                sb_valid_o,    // store buffer can commit the store
@@ -169,7 +170,7 @@ module decode
             dec_instr_o.trans_id <= trans_id_rob_dec;
             dec_instr_o.rs1_data <= bypass_rsx_valid[0] ? bypass_rd : rob_stall_q && ~rob_stall_o ? rs1 : dec_instr.rs1_data;
             dec_instr_o.rs2_data <= bypass_rsx_valid[1] ? bypass_rd : rob_stall_q && ~rob_stall_o ? rs2 : dec_instr.rs2_data;
-            if (rob_full_o || rob_stall_o) begin
+            if (rob_full_o || rob_stall_o || stall_i) begin
                 dec_instr_o.valid    <= 0;
             end
             rob_stall_q <= rob_stall_o;
