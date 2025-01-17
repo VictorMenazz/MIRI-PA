@@ -208,7 +208,7 @@ module memory
             mem_req_wr_o        = 1'b1;
             mem_req_wr_data_o   = cache_data;
         end
-        else if (~cache_hit & (addr_req_r != paddr[15:0]) & (instr_d.valid & instr_d.fu inside {LOAD, STORE})) begin
+        else if ((~cache_hit & (addr_req_r != paddr[15:0]) & (instr_d.valid & instr_d.fu inside {LOAD, STORE}))) begin
             mem_req_valid_o     = 1'b1;
             mem_req_addr_o      = RV32'(paddr[15:0]);
             addr_req_n          = RV32'(paddr[15:0]);
@@ -230,7 +230,15 @@ module memory
             mem_snoop_o.ex.cause  = 32'h00000005; // misaligned access
             mem_snoop_o.ex.tval   = instr_d.target;
         end
-        else if(cache_hit & cache_rd_valid) begin
+        else if(sb_rd_full_coll & cache_rd_valid) begin
+            if(instr_d.op == LW) begin
+                mem_snoop_o.rd_data = sb_rd_data;
+            end
+            else begin
+                mem_snoop_o.rd_data = RV32'(sb_rd_data[(byte_offset*8) +: 8]);
+            end
+        end
+        else if(cache_hit & cache_rd_valid & ~sb_rd_part_coll) begin
             mem_snoop_o.completed = cache_rd_valid;
             if(instr_d.op == LW) begin
                 mem_snoop_o.rd_data = cache_data[(byte_offset*8) +: 32];
@@ -279,6 +287,7 @@ module memory
         end
 
         else if((instr_d.valid & (sb_full & instr_d.fu == STORE)) |
+                (instr_d.valid & sb_rd_part_coll & (sb_full & instr_d.fu == LOAD)) |
                 (~sb_empty & (~instr_d.valid | instr_d.completed | ~(instr_d.fu inside {STORE, LOAD})))) begin
             sb_pop = 1'b1;
             cache_wr_valid = sb_wr_valid;
