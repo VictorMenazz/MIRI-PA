@@ -37,7 +37,7 @@ module decode
         output var logic [SATP_PPN_W-1:0] satp_ppn_o
     );
 
-    instr_t dec_instr,  dec_instr_d;
+    instr_t dec_instr,  dec_instr_d, dec_instr_stall;
     logic [REG_W-1:0] rs1, rs2;
     logic [REG_W-1:0] bypass_rd;
     logic [1:0] bypass_rsx_valid;
@@ -171,36 +171,48 @@ module decode
       .exception_o        (exception_o)
     );
 
-    always_comb begin
+
+    assign dec_instr_d = (dec_instr_stall.valid) ? dec_instr_stall : dec_instr;
+    /*always_comb begin
         dec_instr_d = dec_instr;
-        if (stall_i)
+        if (stall_i) begin
             dec_instr_d = dec_instr_o;
-        if (rob_full_o | stall_i) begin
-            dec_instr_d.valid    = 0;
         end
-    end
+    end*/
 
 
     always_ff @(posedge clk_i or negedge rst_ni) begin
-        if (~rst_ni | flush_i | flush_o) begin
-	        dec_instr_o <= '{op: ADD,
+        if (~rst_ni) begin
+	        dec_instr_o     <= '{op: ADD,
+                                 fu: NOP,
+                                 ex: '{default: '0},
+                                 default: 'b0
+                                };
+            rob_stall_q     <= '0;
+            dec_instr_stall <= '0;
+        end
+        else if (flush_i | flush_o) begin
+            dec_instr_o <= '{op: ADD,
                              fu: NOP,
                              ex: '{default: '0},
                              default: 'b0
                             };
-            rob_stall_q <= 0;
-        end else begin
-            if (stall_i)
-                dec_instr_o <= dec_instr_o;
-            else
-                dec_instr_o          <= dec_instr;
-            dec_instr_o.trans_id <= trans_id_rob_dec;
-            dec_instr_o.rs1_data <= bypass_rsx_valid[0] ? bypass_rd : rob_stall_q && ~rob_stall_o ? rs1 : rs1;
-            dec_instr_o.rs2_data <= bypass_rsx_valid[1] ? bypass_rd : rob_stall_q && ~rob_stall_o ? rs2 : rs2;
-            if (rob_full_o | rob_stall_o | stall_i) begin
-                dec_instr_o.valid    <= 0;
-            end
-            rob_stall_q <= rob_stall_o;
+        end
+        else if (stall_i | rob_stall_o | rob_full_o) begin
+            dec_instr_o     <= '{op: ADD,
+                                    fu: NOP,
+                                    ex: '{default: '0},
+                                    default: 'b0
+                                };
+            dec_instr_stall <= dec_instr_d;
+        end
+        else begin
+            dec_instr_o           <= dec_instr_d;
+            dec_instr_o.trans_id  <= trans_id_rob_dec;
+            dec_instr_o.rs1_data  <= bypass_rsx_valid[0] ? bypass_rd : rob_stall_q && ~rob_stall_o ? rs1 : rs1;
+            dec_instr_o.rs2_data  <= bypass_rsx_valid[1] ? bypass_rd : rob_stall_q && ~rob_stall_o ? rs2 : rs2;
+            rob_stall_q           <= rob_stall_o;
+            dec_instr_stall.valid <= '0;
         end
     end
 
