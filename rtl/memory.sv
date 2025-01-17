@@ -269,7 +269,9 @@ module memory
         end
     end
 
-    assign mem_stall_o = (instr_d.valid & ~instr_d.completed);
+    assign mem_stall_o = (instr_d.valid & ~instr_d.completed &
+                         ((instr_d.fu == STORE & (~tlb_hit | sb_full)) |
+                         (instr_d.fu == LOAD & ~cache_hit)));
 
     always_comb begin: cache_write_logic
         cache_wr_valid    = '0;
