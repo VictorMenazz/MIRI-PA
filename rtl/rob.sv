@@ -215,8 +215,8 @@ module rob
         for (int i = 0; i < GL_ENTRIES; i++) begin
             if ((i >= head_q && i < GL_ENTRIES) || (i < tail_q && head_q > tail_q)) begin
                 // if we need a result for a new instruction
-                if (((instruction_i.rs1 == rob_q[i].rd && instruction_i.rs1_val)       // we need rd for rs1 or rs2
-                        || (instruction_i.rs2 == rob_q[i].rd && instruction_i.rs2_val)
+                if (((instruction_i.rs1 == rob_q[i].rd && instruction_i.rs1_val && rob_q[i].rd_val)       // we need rd for rs1 or rs2
+                        || (instruction_i.rs2 == rob_q[i].rd && instruction_i.rs2_val && rob_q[i].rd_val)
                     )
                     && bypass_rsx_valid_o == 0                                         // we dont have a bypass
                     && rob_q[i].valid                                                  // the entry is valid
