@@ -157,7 +157,7 @@ module memory
 
     logic               sb_push;
 
-    logic               sb_pop, try_pop;
+    logic               sb_pop;
     logic               sb_wr_valid;
     logic [PADDR_W-1:0] sb_wr_addr;
     logic [REG_W-1:0]   sb_wr_data;
@@ -215,12 +215,20 @@ module memory
 
     assign cache_rd_valid = instr_d.valid & instr_d.fu == LOAD;
 
-    always_comb begin: rd_logic
+    always_comb begin: push_cmpl_except_logic
         mem_snoop_o           = instr_d;
         mem_snoop_o.completed = '0;
         mem_snoop_o.rd_data   = '0;
+        sb_push               = '0;
 
-        if(cache_hit & cache_rd_valid) begin
+        if((instr_d.fu inside {LOAD, STORE}) & (instr_d.op inside {SW, LW})
+           & ((instr_d.target % 4) != 0)) begin
+            mem_snoop_o.completed = 1'b1;
+            mem_snoop_o.ex.valid  = 1'b1;
+            mem_snoop_o.ex.cause  = 32'h00000005; // misaligned access
+            mem_snoop_o.ex.tval   = instr_d.target;
+        end
+        else if(cache_hit & cache_rd_valid) begin
             mem_snoop_o.completed = cache_rd_valid;
             if(instr_d.op == LW) begin
                 mem_snoop_o.rd_data = cache_data[(byte_offset*8) +: 32];
@@ -229,10 +237,7 @@ module memory
                 mem_snoop_o.rd_data = RV32'(cache_data[(byte_offset*8) +: 8]);
             end
         end
-
-        sb_push = '0;
-
-        if(instr_d.fu == STORE & ~instr_d.completed) begin
+        else if(instr_d.fu == STORE & ~instr_d.completed) begin
             if(~sb_full) begin
                 sb_push               = 1'b1;
                 mem_snoop_o.completed = 1'b1;
@@ -256,12 +261,12 @@ module memory
     assign mem_stall_o = (instr_d.valid & ~instr_d.completed);
 
     always_comb begin: cache_write_logic
-        try_pop           = '0;
         cache_wr_valid    = '0;
         cache_wr_en       = '0;
         cache_wr_addr     = '0;
         cache_wr_data     = '0;
         cache_wr_from_mem = '0;
+        sb_pop            = '0;
 
         if(mem_res_valid_i) begin
             cache_wr_valid    = '1;
@@ -273,7 +278,7 @@ module memory
 
         else if(instr_d.valid & ((sb_full & instr_d.fu == STORE) |
                 (~sb_empty & ~(instr_d.fu inside {STORE, LOAD})))) begin
-            try_pop = 1'b1;
+            sb_pop = 1'b1;
             cache_wr_valid = sb_wr_valid;
             cache_wr_addr  = sb_wr_addr[MEM_LINE_ADDR_W-1:0];
             if(sb_wr_word) begin
@@ -286,8 +291,6 @@ module memory
             end
         end
     end
-
-    assign sb_pop = try_pop & cache_hit;
 
     always_ff @(posedge clk_i or negedge rst_ni) begin : proc_ffs
         if (~rst_ni) begin
