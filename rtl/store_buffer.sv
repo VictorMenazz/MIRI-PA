@@ -111,7 +111,7 @@ module store_buffer
                             rd_data_o      = sb_entries_r[ptr].data;
                         end
                         else begin
-                            rd_data_o      = sb_entries_r[ptr].data[(rd_addr_i[3:0]*8) +: 8];
+                            rd_data_o      = REG_W'(sb_entries_r[ptr].data[(rd_addr_i[3:0]*8) +: 8]);
                         end
                         break;
                     end

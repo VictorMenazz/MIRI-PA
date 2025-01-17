@@ -207,7 +207,7 @@ module memory
             mem_req_wr_o        = 1'b1;
             mem_req_wr_data_o   = cache_data;
         end
-        else if (~cache_hit & (addr_req_r != paddr[15:0]) & cache_rd_valid) begin
+        else if (~cache_hit & (addr_req_r != paddr[15:0]) & (instr_d.valid & instr_d.fu inside {LOAD, STORE})) begin
             mem_req_valid_o     = 1'b1;
             mem_req_addr_o      = RV32'(paddr[15:0]);
             addr_req_n          = RV32'(paddr[15:0]);
@@ -238,7 +238,7 @@ module memory
                 mem_snoop_o.rd_data = RV32'(cache_data[(byte_offset*8) +: 8]);
             end
         end
-        else if(instr_d.fu == STORE & ~instr_d.completed) begin
+        else if(instr_d.fu == STORE & ~instr_d.completed & tlb_hit) begin
             if(~sb_full) begin
                 sb_push               = 1'b1;
                 mem_snoop_o.completed = 1'b1;
@@ -277,8 +277,8 @@ module memory
             cache_wr_from_mem = 1'b1;
         end
 
-        else if(instr_d.valid & ((sb_full & instr_d.fu == STORE) |
-                (~sb_empty & ~(instr_d.fu inside {STORE, LOAD})))) begin
+        else if((instr_d.valid & (sb_full & instr_d.fu == STORE)) |
+                (~sb_empty & (~instr_d.valid | instr_d.completed | ~(instr_d.fu inside {STORE, LOAD})))) begin
             sb_pop = 1'b1;
             cache_wr_valid = sb_wr_valid;
             cache_wr_addr  = sb_wr_addr[MEM_LINE_ADDR_W-1:0];
