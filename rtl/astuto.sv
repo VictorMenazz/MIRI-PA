@@ -120,6 +120,7 @@ module astuto
         .rst_ni            (rst_ni         ),
 
         .instruction_i     (instr_ex_wb    ),
+        .flush_i           (flush || rob_flush),
 
         .instruction_o     (instr_mem_wb   ),
         .mem_snoop_o       (mem_snoop      ),

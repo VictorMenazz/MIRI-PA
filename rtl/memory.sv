@@ -11,6 +11,7 @@ module memory
     input wire logic                       rst_ni,
 
     input wire instr_t                     instruction_i,
+    input wire logic                       flush_i,
 
     output var instr_t                     instruction_o,
     output var instr_t                     mem_snoop_o,
@@ -294,7 +295,7 @@ module memory
     end
 
     always_ff @(posedge clk_i or negedge rst_ni) begin : proc_ffs
-        if (~rst_ni) begin
+        if (~rst_ni | flush_i) begin
             addr_req_r <= '0;
 	        instr_q <= '{op: ADD,
                         fu: NOP,
