@@ -81,7 +81,7 @@ module execute
                        };
             mem_stall_q <= 0;
         end else begin
-            alu_stall_o <= 0;
+            alu_stall_o <= mem_stall_q;
             mem_stall_q <= mem_stall_i;
 
             // we need to stall and save the current data
@@ -101,7 +101,8 @@ module execute
                 instr_o.target        <= target;
                 instr_o.rd_data       <= result;
                 instr_o.valid         <= 1;
-                instr_o.completed     <= (stall_buffer.fu == ALU || stall_buffer.fu == CTRL_FLOW || stall_buffer.fu == CSR) && stall_buffer.valid;
+                instr_o.completed     <= (dec_instr_i.fu == ALU || dec_instr_i.fu == CTRL_FLOW || dec_instr_i.fu == CSR) && dec_instr_i.valid;
+                //instr_o.completed     <= (stall_buffer.fu == ALU || stall_buffer.fu == CTRL_FLOW || stall_buffer.fu == CSR) && stall_buffer.valid;
             // we are stalled
             //end else if ((mem_stall_q & mem_stall_i)) begin
             //    instr_o <= stall_buffer;

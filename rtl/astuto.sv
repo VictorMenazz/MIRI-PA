@@ -93,7 +93,7 @@ module astuto
       .flush_i              (flush),
       .completion_queues_i  (completion_queues),
       .snoop_stages_i       (snoop_stages),
-      .stall_i              (alu_stall),
+      .stall_i              (alu_stall | mem_stall),
 
       .dec_instr_o          (instr_dec_ex),
       .sb_valid_o           (sb_valid),
