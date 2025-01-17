@@ -19,9 +19,12 @@ main:
 
 user_code:
     # Initialize matrices a, b, c
-    la t0, a
-    la t1, b
-    la t2, c
+    li t0, %hi(a)       # Load upper 20 bits of 'a'
+    addi t0, t0, %lo(a)
+    li t1, %hi(b)       # Load upper 20 bits of 'a'
+    addi t1, t1, %lo(b)
+    li t2, %hi(c)       # Load upper 20 bits of 'a'
+    addi t2, t2, %lo(c)
     li t3, 128
     li t4, 0  # i
 
@@ -49,9 +52,12 @@ next_i:
 
 # Matrix Multiplication: c[i][j] = sum(a[i][k] * b[k][j])
 matrix_mult:
-    la t0, c
-    la t1, a
-    la t2, b
+    li t0, %hi(c)       # Load upper 20 bits of 'a'
+    addi t0, t0, %lo(c)
+    li t1, %hi(a)       # Load upper 20 bits of 'a'
+    addi t1, t1, %lo(a)
+    li t2, %hi(b)       # Load upper 20 bits of 'a'
+    addi t2, t2, %lo(b)
     li t4, 128  # i-loop limit
     li t5, 0    # i = 0
 
@@ -83,7 +89,8 @@ store_result:
     sw a2, 0(t0)         # Store c[i][j]
     addi t0, t0, 4
     # Reset b pointer for next column
-    la t2, b
+    li t2, %hi(b)       # Load upper 20 bits of 'a'
+    addi t2, t2, %lo(b)
     addi t2, t2, 4
     addi a0, a0, 1
     j matmul_loop_j
