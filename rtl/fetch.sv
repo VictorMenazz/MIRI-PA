@@ -155,7 +155,7 @@ module fetch
 
         addr_req_n        = addr_req_r;
 
-        if (~cache_hit & (addr_req_r != paddr)) begin
+        if (~cache_hit & (addr_req_r != paddr) & ~exception_i.valid & ~branch_valid_i) begin
             mem_req_valid_o = '1;
             mem_req_addr_o  = PADDR_W'(paddr);
             addr_req_n = RV32'(paddr);
