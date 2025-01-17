@@ -155,7 +155,7 @@ package astuto_pkg;
     } completion_ports;
 
     typedef struct packed {
-        logic [MEM_LINE_ADDR_W-1:0] pc;
+        logic [RV32-1:0] pc;
         logic [TRANS_ID_BITS-1:0]   trans_id;
         fu_t                        fu;
         op_t                        op;

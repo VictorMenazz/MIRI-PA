@@ -115,17 +115,23 @@ module rob
             sb_trans_id_o       = rob_head.trans_id;
 
             exception_o         = rob_head.ex;
-            branch_valid_o      = rob_head.fu == CTRL_FLOW && rob_head.valid;
+            branch_valid_o      = rob_head.fu == CTRL_FLOW && rob_head.valid && rob_head.branch_val;
             target_o            = rob_head.target;
 
             // Update MCAUSE
-            if (rob_head.ex.valid) begin
+            // We also have an exception if JAL is unaligned
+            if (rob_head.ex.valid || (rob_head.fu == CTRL_FLOW & |rob_head.target[1:0])) begin
                 write0_valid_o = 1;
                 write0_addr_o  = CSR_MCAUSE;
-                write0_data_o  = rob_head.ex.cause;
+                if (rob_head.fu == CTRL_FLOW & |rob_head.target[1:0]) begin
+                    write0_data_o  = riscv::INSTR_ADDR_MISALIGNED;
+                    write1_data_o  = rob_head.pc;
+                end else begin
+                    write0_data_o  = rob_head.ex.cause;
+                    write1_data_o  = rob_head.ex.tval;
+                end
                 write1_valid_o = 1;
                 write1_addr_o  = CSR_MTVAL;
-                write1_data_o  = rob_head.ex.tval;
                 write2_valid_o = 1;
                 write2_addr_o  = CSR_MEPC;
                 write2_data_o  = rob_head.pc;
@@ -229,13 +235,15 @@ module rob
             tail_q <= 0;
             head_q <= 0;
         end else begin
-            if (flush_i | flush_o)
+            if (flush_i | flush_o) begin
                 rob_q <= '{default : 'b0};
-            else
+                tail_q <= 0;
+                head_q <= 0;
+            end else begin
                 rob_q  <= rob_d;
-
-            tail_q <= tail_d;
-            head_q <= head_d;
+                tail_q <= tail_d;
+                head_q <= head_d;
+            end
         end
     end
 
