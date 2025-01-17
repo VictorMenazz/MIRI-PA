@@ -29,8 +29,8 @@ module alu
     // L/S  -       RS1+IMM
 
     always_comb begin
-        if (instruction_i.op == EQ || instruction_i.op == JALR || instruction_i.op == JAL)
-        //if (instruction_i.op == JALR || instruction_i.op == JAL)
+        //if (instruction_i.op == EQ || instruction_i.op == JALR || instruction_i.op == JAL)
+        if (instruction_i.op == JALR || instruction_i.op == JAL || instruction_i.op == AUIPC)
             a = {(32-MEM_LINE_ADDR_W)'('b0) , instruction_i.pc, 1'b1};
         else
             a = {instruction_i.rs1_data, 1'b1};
@@ -38,8 +38,8 @@ module alu
         // if sub, we negate all B
         // Also, we do the Equal substracting a and b and cheching if Z flag == 1
         // We do not care if we add 0 to PC fot the JAL
-        op_b_negate = instruction_i.op == SUB | instruction_i.op == EQ;
-        if (instruction_i.op inside {ADDI, LW, LB, SW, SB})
+        op_b_negate = instruction_i.op == SUB | (instruction_i.op == EQ | instruction_i.op == GEU);
+        if (instruction_i.op inside {ADDI, LW, LB, SW, SB, AUIPC})
             b = {instruction_i.imm, 1'b0};
         else
             b = {instruction_i.rs2_data, 1'b0} ^ {33{op_b_negate}};
@@ -55,13 +55,20 @@ module alu
     always_comb begin
         if (instruction_i.op == JALR || instruction_i.op inside {LOAD, STORE})
             target_o = instruction_i.rs1_data[PC_W-1:0] + instruction_i.imm;
-        else if (instruction_i.op == EQ)
+        else if (instruction_i.op == EQ || instruction_i.op == GEU)
             target_o = instruction_i.pc[PC_W-1:0] + instruction_i.imm;
         else if (instruction_i.op == JAL)
             target_o = instruction_i.pc[PC_W-1:0] + instruction_i.imm;
         else
             target_o = result[PC_W:1];
 
-        branch_val_o    = instruction_i.op == EQ ? instruction_i.rs1_data == instruction_i.rs2_data  : (instruction_i.op == JALR || instruction_i.op == JAL);
+        //branch_val_o    = instruction_i.op == EQ ? instruction_i.rs1_data == instruction_i.rs2_data  : (instruction_i.op == JALR || instruction_i.op == JAL);
+        if (instruction_i.op == EQ)
+            branch_val_o = z_flag;
+        else if (instruction_i.op == GEU)
+            branch_val_o = !result[32];
+        else
+            branch_val_o = (instruction_i.op == JALR || instruction_i.op == JAL);
+
     end
 endmodule

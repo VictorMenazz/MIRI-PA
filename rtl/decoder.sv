@@ -68,6 +68,14 @@ module decoder
                 dec_instr.imm       = {fetch_instruction_i[31:12],12'(0)};
                 dec_instr.op        = ADDI;  // Always an add, because we only have this instruction in this OP code, and out NOP is also and ADDI
             end
+            riscv::Auipc: begin
+                dec_instr.fu      = ALU;
+                dec_instr.rd      = instr.utype.rd;
+                dec_instr.rd_val  = 1'b1;
+                dec_instr.valid     = 1'b1;
+                dec_instr.imm       = {fetch_instruction_i[31:12],12'(0)};
+                dec_instr.op        = AUIPC;  // Always an add, because we only have this instruction in this OP code, and out NOP is also and ADDI
+            end
             riscv::AluImm: begin
                 dec_instr.fu  = ALU;
                 dec_instr.rs1[4:0]  = instr.itype.rs1;
@@ -121,6 +129,7 @@ module decoder
 
                 case (instr.stype.funct3)
                     3'b000: dec_instr.op = EQ;
+                    3'b101: dec_instr.op = GEU;
                     default: illegal_instr = 1'b1;
                 endcase
             end
