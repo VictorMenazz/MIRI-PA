@@ -173,12 +173,6 @@ module decode
 
 
     assign dec_instr_d = (dec_instr_stall.valid) ? dec_instr_stall : dec_instr;
-    /*always_comb begin
-        dec_instr_d = dec_instr;
-        if (stall_i) begin
-            dec_instr_d = dec_instr_o;
-        end
-    end*/
 
 
     always_ff @(posedge clk_i or negedge rst_ni) begin
