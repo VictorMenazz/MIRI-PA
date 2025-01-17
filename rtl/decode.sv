@@ -160,7 +160,7 @@ module decode
 
     always_comb begin
         dec_instr_d = dec_instr;
-        if (rob_full_o | stall_i) begin
+        if (rob_full_o | stall_i | rob_stall_o) begin
             dec_instr_d.valid    = 0;
         end
     end

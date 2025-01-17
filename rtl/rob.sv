@@ -174,7 +174,7 @@ module rob
         end
 
         // new entry
-        if (instruction_i.valid && ~full_o && ~stall_i) begin // we can push even if stalled
+        if (instruction_i.valid && ~full_o && ~stall_i && ~stall_o) begin
             rob_d[tail_q] = instruction_i;
             tail_d = (tail_q + 1) % GL_ENTRIES;
         end
