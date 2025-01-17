@@ -41,6 +41,7 @@ module astuto
 
     //internal signals for memory request and response
     mem_req_t  i_mem_req, d_mem_req;
+    mem_req_t  aux_req_mem_n, aux_req_mem_r;
     mem_res_t  i_mem_res, d_mem_res;
 
     fetch #() fetch_stage
@@ -145,9 +146,10 @@ module astuto
         req_addr_o    = '0;
         req_wr_o      = '0;
         req_wr_data_o = '0;
+        aux_req_mem_n = '0;
 
-        unique case ({i_mem_req.valid, d_mem_req.valid})
-            2'b10: begin // Only i_mem_req valid
+        unique case ({i_mem_req.valid, d_mem_req.valid, aux_req_mem_r.valid})
+            3'b100: begin // Only i_mem_req valid
                 req_valid_o   = i_mem_req.valid;
                 req_i_cache_o = 1'b1;
                 req_addr_o    = i_mem_req.addr;
@@ -155,7 +157,7 @@ module astuto
                 req_wr_data_o = i_mem_req.data;
             end
 
-            2'b01: begin // Only d_mem_req valid
+            3'b010: begin // Only d_mem_req valid
                 req_valid_o   = d_mem_req.valid;
                 req_i_cache_o = 1'b0;
                 req_addr_o    = d_mem_req.addr;
@@ -163,12 +165,24 @@ module astuto
                 req_wr_data_o = d_mem_req.data;
             end
 
-            2'b11: begin // Both valid (priority to d_mem_req)
-                req_valid_o   = d_mem_req.valid;
-                req_i_cache_o = 1'b0;
-                req_addr_o    = d_mem_req.addr;
-                req_wr_o      = d_mem_req.wr;
-                req_wr_data_o = d_mem_req.data;
+            3'b110: begin // Both valid (priority to d_mem_req)
+                req_valid_o         = d_mem_req.valid;
+                req_i_cache_o       = 1'b0;
+                req_addr_o          = d_mem_req.addr;
+                req_wr_o            = d_mem_req.wr;
+                req_wr_data_o       = d_mem_req.data;
+                aux_req_mem_n.valid = i_mem_req.valid;
+                aux_req_mem_n.addr  = i_mem_req.addr;
+                aux_req_mem_n.wr    = i_mem_req.wr;
+                aux_req_mem_n.data  = i_mem_req.data;
+            end
+
+            3'b001: begin // Only aux_mem_req valid
+                req_valid_o   = aux_req_mem_r.valid;
+                req_i_cache_o = 1'b1;
+                req_addr_o    = aux_req_mem_r.addr;
+                req_wr_o      = aux_req_mem_r.wr;
+                req_wr_data_o = aux_req_mem_r.data;
             end
 
             default: begin // Neither valid
@@ -204,6 +218,14 @@ module astuto
                 d_mem_res.addr  = res_addr_i;
                 d_mem_res.data  = res_data_i;
             end
+        end
+    end
+
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+        if (~rst_ni) begin
+            aux_req_mem_r <= '0;
+        end else begin
+            aux_req_mem_r <= aux_req_mem_n;
         end
     end
 
