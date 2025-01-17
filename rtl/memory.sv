@@ -259,7 +259,7 @@ module memory
     always_comb begin: next_instr_logic
         instr_d     = instr_q;
 
-        if(((instr_q.completed == 1'b1) | (instr_q.valid == 1'b0))
+        if(((instruction_o.completed == 1'b1) | (instr_q.valid == 1'b0) | (instr_q.completed == 1'b1))
            & instruction_i.valid
            & instruction_i.fu inside {LOAD, STORE}) begin
             instr_d = instruction_i;
