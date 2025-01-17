@@ -117,6 +117,7 @@ module decode
 
       .trans_id_o         (trans_id_rob_dec),
       .full_o             (rob_full_o),
+      .stall_i            (stall_i),
 
       .sb_valid_o         (sb_valid_o),
       .sb_trans_id_o      (sb_trans_id_o),

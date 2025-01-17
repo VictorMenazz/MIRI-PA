@@ -79,7 +79,7 @@ module execute
                 instr_o.target        <= target;
                 instr_o.rd_data       <= result;
                 instr_o.completed     <= (dec_instr_i.fu == ALU || dec_instr_i.fu == CTRL_FLOW || dec_instr_i.fu == CSR) && dec_instr_i.valid;
-            end else if (mem_stall_i) begin
+            end else if (mem_stall_i && (dec_instr_i.fu == LOAD | dec_instr_i.fu == STORE)) begin
                 instr_o <= '{op: ADD,
                             fu: NOP,
                             ex: '{default: '0},

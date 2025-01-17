@@ -18,6 +18,7 @@ module rob
 
         output var logic [TRANS_ID_BITS-1:0]            trans_id_o,
         output var logic                                full_o,
+        input wire logic                                stall_i,
 
         output var logic                                sb_valid_o,    // store buffer can commit the store
         output var logic [TRANS_ID_BITS-1:0]            sb_trans_id_o, // id of the store to send
@@ -173,24 +174,24 @@ module rob
         end
 
         // new entry
-        if (instruction_i.valid && ~full_o) begin // we can push even if stalled
+        if (instruction_i.valid && ~full_o && ~stall_i) begin // we can push even if stalled
             rob_d[tail_q] = instruction_i;
             tail_d = (tail_q + 1) % GL_ENTRIES;
         end
 
-        // ALU_wb port TODO possible 2 cycle from _ff on ALU and here
-        if (iq_i[GIQ].completed) begin
+        // ALU_wb port
+        if (iq_i[GIQ].completed & iq_i[GIQ].valid) begin
             rob_d[iq_i[GIQ].trans_id] = iq_i[GIQ];
         end
 
-        // Mult port TODO possible 2 cycle from _ff on ALU and here
-        if (iq_i[SIQ].completed) begin
+        // Mult port
+        if (iq_i[SIQ].completed & iq_i[SIQ].valid) begin
             rob_d[iq_i[SIQ].trans_id].completed = 1'b1;
             rob_d[iq_i[SIQ].trans_id].rd_data   = iq_i[SIQ].rd_data;
         end
 
         // Mem port
-        if (iq_i[MIQ].completed) begin
+        if (iq_i[MIQ].completed & iq_i[MIQ].valid) begin
             rob_d[iq_i[MIQ].trans_id] = iq_i[MIQ];
         end
 
