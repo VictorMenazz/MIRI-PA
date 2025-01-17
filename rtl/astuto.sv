@@ -65,7 +65,7 @@ module astuto
       .mem_req_wr_data_o (i_mem_req.data              ),
 
       .mem_res_valid_i   (i_mem_res.valid             ),
-      .mem_res_addr_i    (i_mem_res.addr              ),
+      .mem_res_addr_i    (PADDR_W'(i_mem_res.addr)    ),
       .mem_res_data_i    (i_mem_res.data              ),
 
       .satp_mode_i       (satp_mode                   ),

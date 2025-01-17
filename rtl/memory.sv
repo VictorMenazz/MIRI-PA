@@ -84,6 +84,10 @@ module memory
         .wr_enable_i   ('1                ),
         .wr_mem_addr_i (tlb_write_addr    ),
         .wr_data_i     (tlb_write_data    ),
+        .wr_from_mem_i (1'b1              ),
+
+        .evict_valid_o (                  ),
+
         .hit_o         (tlb_hit           )  // TLB hit signal
     );
 
@@ -121,23 +125,28 @@ module memory
     logic [CACHE_LINE_BYTES-1:0] cache_wr_en;
     logic [MEM_LINE_ADDR_W-1:0]  cache_wr_addr;
     logic [CACHE_LINE_W-1:0]     cache_wr_data;
+    logic                        cache_wr_from_mem;
+    logic                        eviction_needed;
     // Data cache
     cache #() i_data_cache
     (
-        .clk_i         (clk_i          ),
-        .rst_ni        (rst_ni         ),
+        .clk_i         (clk_i            ),
+        .rst_ni        (rst_ni           ),
 
-        .rd_valid_i    (cache_rd_valid ),
-        .rd_mem_addr_i (paddr[15:0]    ),
-        .rd_addr_o     (req_addr       ),
-        .rd_data_o     (cache_data     ),
+        .rd_valid_i    (cache_rd_valid   ),
+        .rd_mem_addr_i (paddr[15:0]      ),
+        .rd_addr_o     (req_addr         ),
+        .rd_data_o     (cache_data       ),
 
-        .wr_valid_i    (cache_wr_valid ),
-        .wr_enable_i   (cache_wr_en    ),
-        .wr_mem_addr_i (cache_wr_addr  ),
-        .wr_data_i     (cache_wr_data  ),
+        .wr_valid_i    (cache_wr_valid   ),
+        .wr_enable_i   (cache_wr_en      ),
+        .wr_mem_addr_i (cache_wr_addr    ),
+        .wr_data_i     (cache_wr_data    ),
+        .wr_from_mem_i (cache_wr_from_mem),
 
-        .hit_o         (cache_hit      )
+        .evict_valid_o (eviction_needed  ),
+
+        .hit_o         (cache_hit        )
     );
 
     logic               sb_full;
@@ -148,7 +157,7 @@ module memory
 
     logic               sb_push;
 
-    logic               sb_pop;
+    logic               sb_pop, try_pop;
     logic               sb_wr_valid;
     logic [PADDR_W-1:0] sb_wr_addr;
     logic [REG_W-1:0]   sb_wr_data;
@@ -190,10 +199,17 @@ module memory
 
         addr_req_n        = addr_req_r;
 
-        if (~cache_hit & (addr_req_r != paddr[15:0]) & cache_rd_valid) begin
-            mem_req_valid_o = '1;
-            mem_req_addr_o  = RV32'(paddr[15:0]);
-            addr_req_n      = RV32'(paddr[15:0]);
+        if(eviction_needed & (addr_req_r != req_addr)) begin
+            mem_req_valid_o     = 1'b1;
+            mem_req_addr_o      = RV32'(req_addr);
+            addr_req_n          = RV32'(req_addr);
+            mem_req_wr_o        = 1'b1;
+            mem_req_wr_data_o   = cache_data;
+        end
+        else if (~cache_hit & (addr_req_r != paddr[15:0]) & cache_rd_valid) begin
+            mem_req_valid_o     = 1'b1;
+            mem_req_addr_o      = RV32'(paddr[15:0]);
+            addr_req_n          = RV32'(paddr[15:0]);
         end
     end
 
@@ -225,7 +241,7 @@ module memory
     end
 
     always_comb begin: next_instr_logic
-        instr_d = instr_q;
+        instr_d     = instr_q;
 
         if(((instr_q.completed == 1'b1) | (instr_q.valid == 1'b0))
            & instruction_i.valid
@@ -237,23 +253,27 @@ module memory
         end
     end
 
+    assign mem_stall_o = (instr_d.valid & ~instr_d.completed);
+
     always_comb begin: cache_write_logic
-        sb_pop         = '0;
-        cache_wr_valid = '0;
-        cache_wr_en    = '0;
-        cache_wr_addr  = '0;
-        cache_wr_data  = '0;
+        try_pop           = '0;
+        cache_wr_valid    = '0;
+        cache_wr_en       = '0;
+        cache_wr_addr     = '0;
+        cache_wr_data     = '0;
+        cache_wr_from_mem = '0;
 
         if(mem_res_valid_i) begin
-            cache_wr_valid = '1;
-            cache_wr_en    = wr_enable;
-            cache_wr_addr  = mem_res_addr_i;
-            cache_wr_data  = mem_res_data_i;
+            cache_wr_valid    = '1;
+            cache_wr_en       = wr_enable;
+            cache_wr_addr     = mem_res_addr_i;
+            cache_wr_data     = mem_res_data_i;
+            cache_wr_from_mem = 1'b1;
         end
 
         else if(instr_d.valid & ((sb_full & instr_d.fu == STORE) |
                 (~sb_empty & ~(instr_d.fu inside {STORE, LOAD})))) begin
-            sb_pop = '1;
+            try_pop = 1'b1;
             cache_wr_valid = sb_wr_valid;
             cache_wr_addr  = sb_wr_addr[MEM_LINE_ADDR_W-1:0];
             if(sb_wr_word) begin
@@ -266,6 +286,8 @@ module memory
             end
         end
     end
+
+    assign sb_pop = try_pop & cache_hit;
 
     always_ff @(posedge clk_i or negedge rst_ni) begin : proc_ffs
         if (~rst_ni) begin

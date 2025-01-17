@@ -22,12 +22,12 @@ module fetch
         output var logic                       instruction_val_o, // Valid instruction
 
         output var logic                       mem_req_valid_o,   // Valid request
-        output var logic [RV32-1:0]            mem_req_addr_o,    // Address input (for selecting registers)
+        output var logic [PADDR_W-1:0]         mem_req_addr_o,    // Address input (for selecting registers)
         output var logic                       mem_req_wr_o,      // Request is a write
         output var logic [MEM_LINE_W-1:0]      mem_req_wr_data_o, // Data input for writing to registers
 
         input wire logic                       mem_res_valid_i,   // Valid response
-        input wire logic [RV32-1:0]            mem_res_addr_i,    // Addres output
+        input wire logic [PADDR_W-1:0]         mem_res_addr_i,    // Addres output
         input wire logic [MEM_LINE_W-1:0]      mem_res_data_i,    // Data output for reading from registers
 
         input wire logic                       satp_mode_i,       // 0 -> supervisor, 1 -> user (tlb enabled)
@@ -77,9 +77,11 @@ module fetch
         .rd_addr_o     (                  ), // Not needed for instruction TLB
         .rd_data_o     (paddr_tlb         ), // Physical page number output
         .wr_valid_i    (tlb_write_valid   ), // No writes in fetch stage (handled on miss)
-        .wr_enable_i   ('1                ),
+        .wr_enable_i   (1'b1              ),
         .wr_mem_addr_i (tlb_write_addr    ),
         .wr_data_i     (tlb_write_data    ),
+        .wr_from_mem_i (1'b1              ),
+        .evict_valid_o (                  ),
         .hit_o         (tlb_hit           )  // TLB hit signal
     );
 
@@ -138,6 +140,9 @@ module fetch
         .wr_enable_i   (wr_enable            ),
         .wr_mem_addr_i (mem_res_addr_i[15:0] ),
         .wr_data_i     (mem_res_data_i       ),
+        .wr_from_mem_i (1'b1                 ),
+
+        .evict_valid_o (                     ),
 
         .hit_o         (cache_hit            )
     );
@@ -152,7 +157,7 @@ module fetch
 
         if (~cache_hit & (addr_req_r != paddr)) begin
             mem_req_valid_o = '1;
-            mem_req_addr_o  = RV32'(paddr);
+            mem_req_addr_o  = PADDR_W'(paddr);
             addr_req_n = RV32'(paddr);
         end
     end

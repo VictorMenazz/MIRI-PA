@@ -24,6 +24,9 @@ module cache
         input wire logic [CACHE_L_B-1:0]        wr_enable_i,
         input wire logic [ADDR_W-1:0]           wr_mem_addr_i,
         input wire logic [CACHE_LINE-1:0]       wr_data_i,
+        input wire logic                        wr_from_mem_i,
+
+        output var logic                        evict_valid_o,
 
         output var logic                        hit_o
     );
@@ -83,9 +86,10 @@ module cache
 
     // Read Operation
     always_comb begin: read_operation_logic
-        rd_data_o = '0;
-        rd_addr_o = '0;
-        rd_hit    = 1'b0;
+        rd_data_o     = '0;
+        rd_addr_o     = '0;
+        evict_valid_o = '0;
+        rd_hit        = 1'b0;
 
         if (rd_valid_i) begin
             for (int way = 0; way < WAYS; ++way) begin
@@ -94,27 +98,35 @@ module cache
                     rd_hit    = 1'b1;
                     break;
                 end
+                else if (cache_mem_r[way][set_idx_rd].valid & cache_mem_r[way][set_idx_rd].dirty) begin
+                    evict_valid_o = 1'b1;
+                    rd_data_o = cache_mem_r[way][set_idx_rd].data;
+                    rd_addr_o = {cache_mem_r[way][set_idx_rd].tag, {OFFSET_W{1'b0}}};
+                end
             end
         end
         else if(wr_valid_i) begin
             if (WAYS > 1) begin
                 for (int way = 0; way < WAYS; ++way) begin
                     if (set_evict_way[way]) begin
-                        if (cache_mem_r[way][set_idx_wr].valid & cache_mem_r[way][set_idx_wr].tag == tag_wr) begin
+                        if (cache_mem_r[way][set_idx_wr].valid & cache_mem_r[way][set_idx_wr].tag != tag_wr
+                            & cache_mem_r[way][set_idx_wr].dirty) begin
                             rd_data_o = cache_mem_r[way][set_idx_wr].data;
+                            rd_addr_o = {cache_mem_r[way][set_idx_wr].tag, {OFFSET_W{1'b0}}};
+                            evict_valid_o = 1'b1;
                             break;
                         end
                     end
                 end
             end
             else begin
-                if (cache_mem_r[0][set_idx_wr].valid & cache_mem_r[0][set_idx_wr].tag == tag_wr) begin
+                if (cache_mem_r[0][set_idx_wr].valid & cache_mem_r[0][set_idx_wr].tag != tag_wr
+                    & cache_mem_r[0][set_idx_wr].dirty) begin
                     rd_data_o = cache_mem_r[0][set_idx_wr].data;
+                    rd_addr_o = {cache_mem_r[0][set_idx_wr].tag, {OFFSET_W{1'b0}}};
+                    evict_valid_o = 1'b1;
                 end
             end
-        end
-        else begin
-            rd_addr_o = rd_mem_addr_i;
         end
     end
 
@@ -126,20 +138,7 @@ module cache
 
         if (wr_valid_i) begin
             // Write to the cache if valid
-            for (int way = 0; way < WAYS; ++way) begin
-                if (cache_mem_r[way][set_idx_wr].valid & cache_mem_r[way][set_idx_wr].tag == tag_wr) begin
-                    cache_mem_n[way][set_idx_wr].dirty = 1'b1;
-                    // Write data based on wr_enable_i
-                    for (int i = 0; i < CACHE_L_B; i++) begin
-                        if (wr_enable_i[i]) begin
-                            cache_mem_n[way][set_idx_wr].data[(i * 8) +: 8] = wr_data_i[(i * 8) +: 8];
-                        end
-                    end
-                    wr_hit = 1'b1;
-                    break;
-                end
-            end
-            if (~wr_hit) begin
+            if (wr_from_mem_i) begin
                 if (WAYS > 1) begin
                     for (int way = 0; way < WAYS; ++way) begin
                         if (set_evict_way[way]) begin
@@ -157,6 +156,21 @@ module cache
                     cache_mem_n[0][set_idx_wr].dirty = 1'b0;
                     cache_mem_n[0][set_idx_wr].tag   = tag_wr;
                     cache_mem_n[0][set_idx_wr].data  = wr_data_i;
+                end
+            end
+            else begin
+                for (int way = 0; way < WAYS; ++way) begin
+                    if (cache_mem_r[way][set_idx_wr].valid & cache_mem_r[way][set_idx_wr].tag == tag_wr) begin
+                        cache_mem_n[way][set_idx_wr].dirty = 1'b1;
+                        // Write data based on wr_enable_i
+                        for (int i = 0; i < CACHE_L_B; i++) begin
+                            if (wr_enable_i[i]) begin
+                                cache_mem_n[way][set_idx_wr].data[(i * 8) +: 8] = wr_data_i[(i * 8) +: 8];
+                            end
+                        end
+                        wr_hit = 1'b1;
+                        break;
+                    end
                 end
             end
         end
