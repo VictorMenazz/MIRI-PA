@@ -304,7 +304,20 @@ module memory
     end
 
     always_ff @(posedge clk_i or negedge rst_ni) begin : proc_ffs
-        if (~rst_ni | flush_i) begin
+        if (~rst_ni) begin
+            addr_req_r <= '0;
+	        instr_q <= '{op: ADD,
+                        fu: NOP,
+                        ex: '{default: '0},
+                        default: 'b0
+                       };
+            instruction_o <= '{op: ADD,
+                        fu: NOP,
+                        ex: '{default: '0},
+                        default: 'b0
+                       };
+        end
+        else if(flush_i) begin
             addr_req_r <= '0;
 	        instr_q <= '{op: ADD,
                         fu: NOP,
