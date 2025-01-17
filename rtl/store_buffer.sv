@@ -34,7 +34,8 @@ module store_buffer
     output var logic               sb_full_o,      // Store buffer is full
     output var logic               sb_empty_o,     // Store buffer is empty
 
-    input wire logic               flush_sb_i      // flush all stores
+    input wire logic               flush_sb_i,      // flush all stores
+    input wire logic               cache_hit_i
 );
 
     sb_entry_t [SB_ENTRIES-1:0] sb_entries_n, sb_entries_r;
@@ -79,9 +80,10 @@ module store_buffer
             wr_data_o  = sb_entries_r[sb_head_r].data;
             wr_size_o  = sb_entries_r[sb_head_r].size;
 
-            sb_entries_n[sb_head_r].valid = 1'b0;
-
-            sb_head_n = (sb_head_r + 1'b1) % SB_ENTRIES;
+            if(cache_hit_i) begin
+                sb_entries_n[sb_head_r].valid = 1'b0;
+                sb_head_n = (sb_head_r + 1'b1) % SB_ENTRIES;
+            end
         end
     end
 

@@ -188,7 +188,8 @@ module memory
         .sb_full_o      (sb_full                           ), // Store buffer is full
         .sb_empty_o     (sb_empty                          ), // Store buffer is empty
 
-        .flush_sb_i     ()  //flush all stores
+        .flush_sb_i     (                                  ),  //flush all stores
+        .cache_hit_i    (cache_hit                         )
     );
 
     always_comb begin: req_mem
