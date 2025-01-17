@@ -174,13 +174,7 @@ module rob
         end
 
         // new entry
-<<<<<<< HEAD
-        if (instruction_i.valid && ~full_o && ~stall_i && ~stall_o) begin
-||||||| parent of a22c8d47b321 (Instruction valid was 1 even if stalled)
-        if (instruction_i.valid && ~full_o && ~stall_i) begin // we can push even if stalled
-=======
         if (instruction_i.valid && ~full_o && ~stall_i) begin
->>>>>>> a22c8d47b321 (Instruction valid was 1 even if stalled)
             rob_d[tail_q] = instruction_i;
             rob_d[tail_q].valid = ~stall_o;
             tail_d = stall_o ? tail_q : (tail_q + 1) % GL_ENTRIES;
